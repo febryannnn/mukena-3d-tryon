@@ -1,0 +1,11 @@
+Model Information:
+* title:	Mannequin
+* source:	https://sketchfab.com/3d-models/mannequin-151face1dce74147937d6a3b16b8217c
+* author:	Bui Hi (https://sketchfab.com/BuiHi)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Mannequin" (https://sketchfab.com/3d-models/mannequin-151face1dce74147937d6a3b16b8217c) by Bui Hi (https://sketchfab.com/BuiHi) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

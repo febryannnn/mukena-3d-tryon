@@ -1,0 +1,4 @@
+SKALA mannequin 0.9604 tinggi 1.7
+TRIANGLES {'mannequin': 24372, 'mukena_renda': 24608, 'mukena_rok': 57600, 'mukena_telekung': 121176}
+DONE /Users/farelfebryan/FP Grafkom/mukena-3d-tryon/public/models/mukena.glb 5.46316 MB
+RESIM=1 ./generated-assets/mukena/rebuild.sh sheet10  1480.23s user 32.70s system 419% cpu 6:00.94 total
