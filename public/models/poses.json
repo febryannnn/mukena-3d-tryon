@@ -1,0 +1,11 @@
+{
+ "default": "base",
+ "poses": [
+  {
+   "id": "base",
+   "label": "Tangan di bawah",
+   "model": "/models/pose-base.glb",
+   "bordir": "/models/pose-base-bordir.glb"
+  }
+ ]
+}

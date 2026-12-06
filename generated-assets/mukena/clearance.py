@@ -2,7 +2,7 @@
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-bpy.ops.wm.open_mainfile(filepath="/Users/farelfebryan/FP Grafkom/mukena-3d-tryon/generated-assets/mukena/mukena.blend")
+bpy.ops.wm.open_mainfile(filepath="/Users/farelfebryan/FP Grafkom/mukena-3d-tryon/generated-assets/mukena/mukena-base.blend")
 dg = bpy.context.evaluated_depsgraph_get()
 def bvh(o):
     m = o.evaluated_get(dg).to_mesh(); m.transform(o.matrix_world)

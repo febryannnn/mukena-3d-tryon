@@ -1,0 +1,312 @@
+{
+ "tex_w_m": 2.2491473547411944,
+ "tex_h_m": 1.4653673186467249,
+ "default": "renda-sage",
+ "variants": [
+  {
+   "id": "renda-sage",
+   "label": "Renda sage",
+   "swatch": "linear-gradient(135deg, #b9c2c1 50%, #8e9998 50%)",
+   "kain": {
+    "src": "/textures/satin-sage.jpg",
+    "tile": 0.394
+   },
+   "rok": {
+    "src": "/textures/satin-sage.jpg",
+    "tile": 0.394
+   },
+   "rough": 0.46,
+   "fabric": {
+    "normal": "/textures/fabric-satin-n.png",
+    "rough": "/textures/fabric-satin-r.png",
+    "tile": 0.394,
+    "scale": 0.28
+   },
+   "trim": {
+    "color": "#a9b3b2",
+    "renda": false,
+    "garis": false,
+    "tali": false
+   },
+   "bordir": {
+    "color": "#a7b1b0",
+    "tex": "/textures/renda-tulle.png",
+    "normal": "/textures/renda-tulle-n.png"
+   }
+  },
+  {
+   "id": "pita-abu",
+   "label": "Pita abu",
+   "swatch": "radial-gradient(circle, #ffffff 0 26%, #8a90a0 30%)",
+   "kain": {
+    "src": "/textures/pita-abu.jpg",
+    "tile": null
+   },
+   "rok": {
+    "src": "/textures/pita-abu.jpg",
+    "tile": null
+   },
+   "rough": 0.72,
+   "fabric": {
+    "normal": "/textures/fabric-cotton-n.png",
+    "rough": "/textures/fabric-cotton-r.png",
+    "tile": 0.394,
+    "scale": 0.4
+   },
+   "trim": {
+    "color": "#8b91a0",
+    "renda": true,
+    "garis": false,
+    "tali": false
+   },
+   "bordir": null
+  },
+  {
+   "id": "border-taupe",
+   "label": "Border bunga",
+   "swatch": "linear-gradient(#a2988b 55%, #7c6a6c 55%)",
+   "kain": {
+    "src": "/textures/border-taupe-{pose}.jpg",
+    "tile": null
+   },
+   "rok": {
+    "src": "/textures/taupe.jpg",
+    "tile": 0.394
+   },
+   "rough": 0.62,
+   "fabric": {
+    "normal": "/textures/fabric-cotton-n.png",
+    "rough": "/textures/fabric-cotton-r.png",
+    "tile": 0.394,
+    "scale": 0.4
+   },
+   "trim": {
+    "color": "#a2988b",
+    "renda": false,
+    "garis": false,
+    "tali": false
+   },
+   "bordir": null
+  },
+  {
+   "id": "bordir-khaki",
+   "label": "Bordir khaki",
+   "swatch": "#8e897c",
+   "kain": {
+    "src": "/textures/khaki.jpg",
+    "tile": 0.394
+   },
+   "rok": {
+    "src": "/textures/khaki.jpg",
+    "tile": 0.394
+   },
+   "rough": 0.42,
+   "fabric": {
+    "normal": "/textures/fabric-satin-n.png",
+    "rough": "/textures/fabric-satin-r.png",
+    "tile": 0.394,
+    "scale": 0.28
+   },
+   "trim": {
+    "color": "#8e897c",
+    "renda": false,
+    "garis": false,
+    "tali": false
+   },
+   "bordir": {
+    "color": "#9c9689",
+    "tex": null,
+    "normal": "/textures/bordir-n.png"
+   }
+  },
+  {
+   "id": "abu",
+   "label": "Abu",
+   "swatch": "#b9bbc6",
+   "kain": {
+    "src": "/textures/kain-abu.png",
+    "tile": 0.394
+   },
+   "rok": {
+    "src": "/textures/kain-abu.png",
+    "tile": 0.394
+   },
+   "rough": 0.7,
+   "fabric": {
+    "normal": "/textures/fabric-cotton-n.png",
+    "rough": "/textures/fabric-cotton-r.png",
+    "tile": 0.394,
+    "scale": 0.4
+   },
+   "trim": {
+    "color": "#f4efe2",
+    "renda": true,
+    "garis": true,
+    "tali": false
+   },
+   "bordir": null
+  },
+  {
+   "id": "hijau",
+   "label": "Hijau",
+   "swatch": "#1a6b73",
+   "kain": {
+    "src": "/textures/hijau.png",
+    "tile": 0.394
+   },
+   "rok": {
+    "src": "/textures/hijau.png",
+    "tile": 0.394
+   },
+   "rough": 0.7,
+   "fabric": {
+    "normal": "/textures/fabric-cotton-n.png",
+    "rough": "/textures/fabric-cotton-r.png",
+    "tile": 0.394,
+    "scale": 0.4
+   },
+   "trim": {
+    "color": "#f4efe2",
+    "renda": true,
+    "garis": true,
+    "tali": false
+   },
+   "bordir": null
+  },
+  {
+   "id": "navy",
+   "label": "Navy",
+   "swatch": "#29386b",
+   "kain": {
+    "src": "/textures/navy.png",
+    "tile": 0.394
+   },
+   "rok": {
+    "src": "/textures/navy.png",
+    "tile": 0.394
+   },
+   "rough": 0.7,
+   "fabric": {
+    "normal": "/textures/fabric-cotton-n.png",
+    "rough": "/textures/fabric-cotton-r.png",
+    "tile": 0.394,
+    "scale": 0.4
+   },
+   "trim": {
+    "color": "#f4efe2",
+    "renda": true,
+    "garis": true,
+    "tali": false
+   },
+   "bordir": null
+  },
+  {
+   "id": "maroon",
+   "label": "Maroon",
+   "swatch": "#732433",
+   "kain": {
+    "src": "/textures/maroon.png",
+    "tile": 0.394
+   },
+   "rok": {
+    "src": "/textures/maroon.png",
+    "tile": 0.394
+   },
+   "rough": 0.7,
+   "fabric": {
+    "normal": "/textures/fabric-cotton-n.png",
+    "rough": "/textures/fabric-cotton-r.png",
+    "tile": 0.394,
+    "scale": 0.4
+   },
+   "trim": {
+    "color": "#f4efe2",
+    "renda": true,
+    "garis": true,
+    "tali": false
+   },
+   "bordir": null
+  },
+  {
+   "id": "krem",
+   "label": "Krem",
+   "swatch": "#ede3cc",
+   "kain": {
+    "src": "/textures/krem.png",
+    "tile": 0.394
+   },
+   "rok": {
+    "src": "/textures/krem.png",
+    "tile": 0.394
+   },
+   "rough": 0.7,
+   "fabric": {
+    "normal": "/textures/fabric-cotton-n.png",
+    "rough": "/textures/fabric-cotton-r.png",
+    "tile": 0.394,
+    "scale": 0.4
+   },
+   "trim": {
+    "color": "#f4efe2",
+    "renda": true,
+    "garis": true,
+    "tali": false
+   },
+   "bordir": null
+  },
+  {
+   "id": "floral-pink",
+   "label": "Bunga pink",
+   "swatch": "radial-gradient(circle at 35% 35%, #d9709f 0 22%, #f5e6ee 24%)",
+   "kain": {
+    "src": "/textures/floral-pink.png",
+    "tile": 0.63
+   },
+   "rok": {
+    "src": "/textures/floral-pink.png",
+    "tile": 0.63
+   },
+   "rough": 0.75,
+   "fabric": {
+    "normal": "/textures/fabric-cotton-n.png",
+    "rough": "/textures/fabric-cotton-r.png",
+    "tile": 0.394,
+    "scale": 0.4
+   },
+   "trim": {
+    "color": "#f4efe2",
+    "renda": true,
+    "garis": true,
+    "tali": false
+   },
+   "bordir": null
+  },
+  {
+   "id": "floral-ungu",
+   "label": "Bunga ungu",
+   "swatch": "radial-gradient(circle at 35% 35%, #9d8ad1 0 22%, #f7f5fa 24%)",
+   "kain": {
+    "src": "/textures/floral-ungu.png",
+    "tile": 0.63
+   },
+   "rok": {
+    "src": "/textures/floral-ungu.png",
+    "tile": 0.63
+   },
+   "rough": 0.75,
+   "fabric": {
+    "normal": "/textures/fabric-cotton-n.png",
+    "rough": "/textures/fabric-cotton-r.png",
+    "tile": 0.394,
+    "scale": 0.4
+   },
+   "trim": {
+    "color": "#f4efe2",
+    "renda": true,
+    "garis": true,
+    "tali": false
+   },
+   "bordir": null
+  }
+ ]
+}

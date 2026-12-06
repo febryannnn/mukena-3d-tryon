@@ -13,6 +13,7 @@ Material kain `mat_kain` (telekung + rok) memakai satu tekstur gambar yang bisa 
 (`public/textures/floral-pink.png` disediakan sebagai motif alternatif).
 Satuan meter; di Blender Z ke atas, saat ekspor Y ke atas. Tanpa Draco.
 """
+import json
 import math
 import os
 import sys
@@ -24,14 +25,18 @@ from mathutils import Matrix, Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "assets-src/mannequin/scene.gltf")
-OUT = os.path.join(ROOT, "public/models/mukena.glb")
-TEX_DIR = os.path.join(ROOT, "public/textures")
-WORK = os.path.join(ROOT, "generated-assets/mukena")
+# Untuk bereksperimen tanpa menyentuh model utama: MUKENA_OUT=<folder> menulis semua hasil (GLB, tekstur, .blend)
+# ke folder itu. Lihat scripts/experiment.sh.
+_OUT_DIR = os.environ.get("MUKENA_OUT")
+OUT = os.path.join(_OUT_DIR, "mukena.glb") if _OUT_DIR else os.path.join(ROOT, "public/models/mukena.glb")
+OUT_BORDIR = os.path.join(_OUT_DIR, "mukena-bordir.glb") if _OUT_DIR else os.path.join(ROOT, "public/models/mukena-bordir.glb")
+TEX_DIR = os.path.join(_OUT_DIR, "textures") if _OUT_DIR else os.path.join(ROOT, "public/textures")
+WORK = _OUT_DIR if _OUT_DIR else os.path.join(ROOT, "generated-assets/mukena")
 PREVIEW = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv and len(sys.argv) > sys.argv.index("--") + 1 else None
 
 BODY = {"1", "2", "4", "12", "13", "14", "15"}  # kepala, badan, kaki, mata
 ARMS = {"3"}
-ARM_ANGLE = math.radians(5)  # tangan turun di sisi badan, sedikit menjauh dari pinggul
+ARM_ANGLE = math.radians(2)  # tangan turun di sisi badan
 HEIGHT = 1.70                # tinggi mannequin (m)
 
 # ---------- 1. Impor dan turunkan tangan ----------
@@ -190,6 +195,82 @@ mat_kain = new_material("mat_kain", (1, 1, 1), 0.7, image=img_kain)
 mat_renda = new_material("mat_renda", (1, 1, 1), 0.8, image=img_renda)
 
 
+def make_bordir_texture(w=512, tile=(0.10, 0.138)):
+    """Bordir berlubang (cutwork) satu ubin: 2 scallop di bawah, bunga dan daun berlubang, garis jahit di atas.
+    RGBA: putih (diwarnai di web), alfa 0 = lubang. Baris pertama array = atas gambar."""
+    h = int(round(w * tile[1] / tile[0]))
+    W_, H_ = tile
+    xs = (np.arange(w) + 0.5) / w * W_
+    ys = H_ - (np.arange(h) + 0.5) / h * H_  # y = 0 di bawah
+    X, Y = np.meshgrid(xs, ys)
+    alpha = np.ones((h, w), np.float32)
+    shade = np.ones((h, w), np.float32)
+
+    def ell(cx, cy, a, b, rot):
+        out = np.full((h, w), 9.0, np.float32)
+        for ox in (-W_, 0.0, W_):
+            dx, dy = X - cx - ox, Y - cy
+            c, s_ = math.cos(rot), math.sin(rot)
+            u, v = dx * c + dy * s_, -dx * s_ + dy * c
+            out = np.minimum(out, (u / a) ** 2 + (v / b) ** 2)
+        return out
+
+    def hole(f, ring=1.7):
+        alpha[f < 1] = 0
+        shade[(f >= 1) & (f < ring)] = np.minimum(shade[(f >= 1) & (f < ring)], 0.80)
+
+    r = 0.025
+    edge = np.full((h, w), 9.0, np.float32)
+    for cx in (0.025, 0.075):
+        dx = np.abs(X - cx)
+        e = np.where(dx < r, r - np.sqrt(np.maximum(r * r - dx ** 2, 0)) + 0.002, 9)
+        edge = np.minimum(edge, e)
+        hole(ell(cx, 0.017, 0.0042, 0.0042, 0))                       # lubang kecil di tiap scallop
+        for k in range(5):                                            # bunga 5 kelopak berlubang
+            a_ = k * 2 * math.pi / 5 + math.pi / 2
+            hole(ell(cx + 0.0105 * math.cos(a_), 0.056 + 0.0105 * math.sin(a_), 0.0085, 0.0042, a_))
+        shade[ell(cx, 0.056, 0.0032, 0.0032, 0) < 1] = 0.86          # putik
+    for cx in (0.0, 0.05):                                            # daun di antara scallop
+        hole(ell(cx - 0.007, 0.042, 0.010, 0.0038, math.radians(55)))
+        hole(ell(cx + 0.007, 0.042, 0.010, 0.0038, math.radians(125)))
+    for k in range(8):                                                # deretan lubang kecil di atas
+        hole(ell(0.00625 + k * 0.0125, 0.098, 0.0028, 0.0028, 0), ring=2.2)
+        hole(ell(0.0125 * k, 0.083, 0.0060, 0.0024, math.radians(30 if k % 2 else -30)))
+    alpha[Y < edge] = 0                                               # tepi bawah bergelombang
+    shade[(Y >= edge) & (Y < edge + 0.0022)] = 0.78
+    for y0 in (0.112, 0.128):                                         # garis jahit
+        shade[np.abs(Y - y0) < 0.0007] = 0.78
+    rng = np.random.default_rng(5)
+    shade *= 1 + 0.03 * rng.normal(0, 1, shade.shape).astype(np.float32)
+    rgba = np.ones((h, w, 4), np.float32)
+    rgba[..., :3] = np.clip(shade, 0, 1)[..., None]
+    rgba[..., 3] = alpha
+    return rgba
+
+
+def np_to_image_rgba(name, arr, path):
+    h, w = arr.shape[:2]
+    img = bpy.data.images.new(name, w, h, alpha=True)
+    img.pixels.foreach_set(arr[::-1].ravel())
+    img.alpha_mode = "STRAIGHT"
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    img.pack()
+    return img
+
+
+img_bordir = np_to_image_rgba("bordir", make_bordir_texture(), os.path.join(TEX_DIR, "bordir.png"))
+mat_bordir = new_material("mat_bordir", (1, 1, 1), 0.6, image=img_bordir)
+_nt = mat_bordir.node_tree
+_tex = next(n for n in _nt.nodes if n.type == "TEX_IMAGE")
+_bsdf = next(n for n in _nt.nodes if n.type == "BSDF_PRINCIPLED")
+_rnd = _nt.nodes.new("ShaderNodeMath")
+_rnd.operation = "ROUND"  # alfa dibulatkan: ekspor glTF sebagai MASK (lubang tegas)
+_nt.links.new(_tex.outputs["Alpha"], _rnd.inputs[0])
+_nt.links.new(_rnd.outputs[0], _bsdf.inputs["Alpha"])
+
+
 def finish_object(name, bmx, mat, solidify=0.0, smooth=True):
     me = bpy.data.meshes.new(name)
     bmx.to_mesh(me)
@@ -258,7 +339,8 @@ def interp_pts(z, pts):
 Z_HEAD_TOP = float(body_pts[:, 2].max())
 Z_CHIN = 1.495                    # ujung bawah dagu (diukur dari mesh mannequin)
 Z_HEM_T = 0.53                    # hem telekung (sekitar lutut)
-Z_WAIST = 1.02                    # pinggang rok
+Z_WAIST = 1.02                    # pinggang
+ROK_TOP = 1.30                    # rok naik sampai bawah ketiak: sisi badan di bawah lengan tertutup kain
 HOOD_TOP = Z_HEAD_TOP + 0.010     # puncak kerudung
 HOOD_DOME0 = HOOD_TOP - 0.115
 HOLE = (Z_CHIN + 0.077, 0.080, 0.064)  # pusat z, setengah tinggi, setengah lebar bukaan wajah
@@ -272,30 +354,44 @@ def centre_y(z, shift=BACK_SHIFT, top=1.3, span=0.7):
 
 
 # rok (dibuat dulu karena telekung harus melebihinya)
-ROK_PTS = [(0.0, 0.33, 0.36), (0.3, 0.29, 0.31), (0.6, 0.255, 0.22), (0.9, 0.23, 0.19), (Z_WAIST, 0.22, 0.18)]
+ROK_PTS = [(0.0, 0.30, 0.33), (0.3, 0.275, 0.29), (0.6, 0.25, 0.22), (0.9, 0.225, 0.19), (Z_WAIST, 0.215, 0.175), (ROK_TOP, 0.19, 0.15)]
 rok_A = np.array([interp_pts(z, ROK_PTS)[0] for z in ZS])
 rok_B = np.array([interp_pts(z, ROK_PTS)[1] for z in ZS])
-rok_A = np.maximum(smooth(rok_A, 5), np.maximum(AX + 0.022, np.where(ARM_X > 0, ARM_X + 0.014, 0)))
+rok_A = np.maximum(smooth(rok_A, 5), AX + 0.022)
 rok_B = np.maximum(smooth(rok_B, 5), BY + 0.04)
 rok_Af = lambda z: float(np.interp(z, ZS, rok_A))
 rok_Bf = lambda z: float(np.interp(z, ZS, rok_B))
 
 # telekung: tenda dari kepala ke hem, lebih lebar dari bahu + tangan + rok
-TEL_PTS = [
-    (Z_HEM_T, 0.41, 0.30), (0.80, 0.355, 0.26), (1.05, 0.30, 0.22), (1.30, 0.24, 0.185),
-    (1.40, 0.205, 0.17), (1.47, 0.170, 0.15), (1.54, 0.125, 0.13), (1.60, 0.100, 0.118), (1.66, 0.088, 0.112), (HOOD_TOP, 0.085, 0.110),
+TEL_PTS = [  # (z, setengah lebar x, setengah tebal y): dekat badan, melebar pelan ke hem, miring ke kepala
+    (Z_HEM_T, 0.355, 0.255), (0.80, 0.31, 0.225), (1.05, 0.27, 0.195), (1.25, 0.245, 0.175), (1.35, 0.235, 0.165),
+    (1.42, 0.222, 0.158), (1.46, 0.205, 0.152), (1.50, 0.178, 0.145), (1.54, 0.150, 0.135), (1.58, 0.124, 0.127),
+    (1.62, 0.106, 0.120), (1.66, 0.092, 0.113), (HOOD_TOP, 0.086, 0.110),
 ]
 tel_A = np.array([interp_pts(z, TEL_PTS)[0] for z in ZS])
 tel_B = np.array([interp_pts(z, TEL_PTS)[1] for z in ZS])
-req_A = np.maximum(AX + 0.02, ARM_X + 0.032)
+req_A = AX + 0.02
 req_A = np.where(ZS > 1.48, AX + 0.011, req_A)
-req_A = np.maximum(req_A, np.where((ZS < Z_WAIST + 0.02), rok_A + 0.035, 0))
+req_A = np.maximum(req_A, np.where((ZS < Z_WAIST + 0.02), rok_A + 0.03, 0))
 cy_arr = np.array([centre_y(z) for z in ZS])
-req_B = np.maximum(BY + 0.026, np.maximum(cy_arr - ARM_Y0, ARM_Y1 - cy_arr) + 0.04)
+req_B = BY + 0.024
 req_B = np.where(ZS > 1.48, BY + 0.011, req_B)
-req_B = np.maximum(req_B, np.where((ZS < Z_WAIST + 0.02), rok_B + 0.035, 0))
+req_B = np.maximum(req_B, np.where((ZS < Z_WAIST + 0.02), rok_B + 0.03, 0))
 tel_A = np.maximum(smooth(np.maximum(tel_A, req_A), 9), req_A)
 tel_B = np.maximum(smooth(np.maximum(tel_B, req_B), 11), req_B)
+# pastikan setiap titik badan dan lengan ada di dalam oval kain: yang ditambah hanya kedalaman
+# depan-belakang (B), supaya siluet dari depan (A) tetap miring dari kepala ke bahu
+_pts = body_pts
+_bneed = np.zeros_like(ZS)
+for i, z in enumerate(ZS):
+    if z > 1.48:
+        continue
+    sel = _pts[np.abs(_pts[:, 2] - z) < 0.01]
+    if len(sel):
+        q = np.clip(np.abs(sel[:, 0]) / tel_A[i], 0, 0.95)
+        _bneed[i] = (np.abs(sel[:, 1] - cy_arr[i]) / np.sqrt(1 - q * q)).max() * 1.10
+tel_B = np.maximum(tel_B, smooth(np.maximum(tel_B, _bneed), 9))
+tel_B = np.maximum(tel_B, _bneed)
 tel_Af = lambda z: float(np.interp(z, ZS, tel_A))
 tel_Bf = lambda z: float(np.interp(z, ZS, tel_B))
 
@@ -375,17 +471,15 @@ def telekung_point(z, th, extra=0.0):
     if 0 < dz_ < 0.14:
         f += 0.012 * w * math.sin(30 * th) * math.sin(math.pi * dz_ / 0.14)
     # hem bergelombang
-    wave = (0.022 * math.sin(2 * th + 0.4) + 0.012 * math.sin(5 * th + 1.3) - 0.03 * back_w(th)) * float(np.clip((0.95 - z) / 0.4, 0, 1))
+    # hem: naik di samping (kain tertahan lengan), turun di depan dan belakang, sedikit bergelombang
+    wave = (0.075 * math.cos(th) ** 2 - 0.025 + 0.010 * math.sin(5 * th + 1.3) - 0.02 * back_w(th)) * float(np.clip((0.95 - z) / 0.4, 0, 1))
     cy = centre_y(z)
     x = tel_Af(z) * scale * f * math.cos(th)
     y = cy + tel_Bf(z) * scale * f * math.sin(th)
-    if 1.40 < z < 1.66:  # kerudung hijab menempel ke dahi, pipi, dan bawah dagu (kontur kepala dihaluskan)
-        sec = float(np.clip(1.3 - abs(math.sin(th) + 1) * 2.2 - abs(math.cos(th)) * 0.0, 0, 1))  # 1 di depan, 0 ke samping/belakang
+    if z > 1.40:  # kerudung hijab menempel ke dahi, pipi, dan bawah dagu (kontur kepala dihaluskan)
         sec = float(np.clip(1 - abs(((th + math.pi / 2 + math.pi) % (2 * math.pi)) - math.pi) / 1.1, 0, 1))
         z0 = 1.55 - 0.13 * sec
         t_ = float(np.clip((z - z0) / 0.06, 0, 1)); w_ = t_ * t_ * (3 - 2 * t_)
-        t2 = float(np.clip((1.66 - z) / 0.04, 0, 1))
-        w_ *= t2 * t2 * (3 - 2 * t2)
         hy = body_cy(z)
         dx, dy = x, y - hy
         r_cur = math.hypot(dx, dy)
@@ -407,200 +501,72 @@ def rok_point(z, th):
     return Vector((rok_Af(z) * f * math.cos(th), cy + rok_Bf(z) * f * math.sin(th), z))
 
 
-# ---- kerudung menempel ke kepala: tarik kain ke permukaan kepala mannequin
+# ---------- 6b. Kepala mannequin sebagai BVH (dipakai head_table) ----------
 from mathutils.bvhtree import BVHTree
 _hv = [v.co.copy() for v in mannequin.data.vertices]
 _tris = [tuple(p.vertices) for p in mannequin.data.polygons
          if all(_hv[i].z > 1.30 and abs(_hv[i].x) < 0.13 for i in p.vertices)]
 head_bvh = BVHTree.FromPolygons(_hv, _tris)
-HEAD_C_Z = Z_HEAD_TOP - 0.08
-HUG_OFF = 0.0045
+
+# ---------- 7. Membangun mesh ----------
+THETA0 = math.pi / 2  # kolom pertama tiap cincin = tengah belakang, tempat jahitan UV
 
 
-def hug(p, hug_z0=1.38, hug_z1=1.48):
-    """Geser titik kain p ke permukaan kepala (jarak HUG_OFF), makin kuat ke atas."""
-    t = float(np.clip((p.z - hug_z0) / (hug_z1 - hug_z0), 0, 1))
-    w = t * t * (3 - 2 * t)
-    if w <= 0:
-        return p
-    zc = min(p.z, HEAD_C_Z)
-    c = Vector((0, body_cy(zc), zc))
-    d = p - c
-    L = d.length
-    if L < 1e-6:
-        return p
-    d.normalize()
-    hit = head_bvh.ray_cast(c, d, L + 0.3)
-    if hit[0] is None:
-        return p
-    target = hit[3] + HUG_OFF
-    w *= float(np.clip(1 - (L - target - 0.045) / 0.03, 0, 1))  # hanya kain yang dekat kepala; bahu tetap tenda
-    newL = L + (target - L) * w if L > target else L
-    newL = max(newL, hit[3] + 0.003)
-    return c + d * newL
+def build_tube(zs, pointfn, n_theta=N_THETA, dome=False, hole=None, cen_y=None):
+    """Tabung dari cincin titik pada ketinggian zs (bawah ke atas)."""
+    return build_grid([[pointfn(z, THETA0 + 2 * math.pi * i / n_theta) for i in range(n_theta)] for z in zs],
+                      dome=dome, hole=hole, cen_y=cen_y)
 
 
-def hug_mesh(bmx):
-    for v in bmx.verts:
-        v.co = hug(v.co)
-    for _ in range(4):  # haluskan area kepala, lalu pastikan tak masuk ke kepala
-        new = {}
-        for v in bmx.verts:
-            if v.co.z > 1.40 and not any(e.is_boundary for e in v.link_edges):
-                nb = [e.other_vert(v).co for e in v.link_edges]
-                if nb:
-                    new[v] = v.co.lerp(sum(nb, Vector()) / len(nb), 0.5)
-        for v, c in new.items():
-            v.co = c
-    for v in bmx.verts:
-        if v.co.z > 1.38:
-            zc = min(v.co.z, HEAD_C_Z)
-            c = Vector((0, body_cy(zc), zc))
-            d = v.co - c
-            L = d.length
-            if L > 1e-6:
-                hit = head_bvh.ray_cast(c, d.normalized(), L + 0.3)
-                if hit[0] is not None and L < hit[3] + 0.003:
-                    v.co = c + d.normalized() * (hit[3] + 0.003)
-
-
-def hole_loop(bmx, hole, cen_y):
-    hz, hh, hw = hole
-    return [v for v in bmx.verts if any(e.is_boundary for e in v.link_edges) and v.co.y < cen_y(v.co.z)
-            and 0.4 < math.hypot(v.co.x / hwz(v.co.z, hole), (v.co.z - hz) / hh) < 1.8]
-
-
-def hwz(z, hole=None):
-    """Setengah lebar bukaan di ketinggian z: lebar di dahi/pipi, menyempit ke dagu."""
-    hz, hh, hw = hole or HOLE
-    t = float(np.clip((z - (hz - hh)) / (1.2 * hh), 0, 1))
-    return hw  # oval tetap (versi egg dan rim-hug dicoba dan dibuang: tepi robek)
-
-
-def rim_hug(bmx):
-    """Tepi bukaan dan kain di sekitarnya menempel ke kulit wajah (jarak HUG_OFF), lalu dihaluskan."""
-    from mathutils.kdtree import KDTree
-    rim = hole_loop(bmx, HOLE, centre_y)
-    kd = KDTree(len(rim))
-    for k, v in enumerate(rim):
-        kd.insert(v.co, k)
-    kd.balance()
-    R = 0.035
-    infl = {}
-    for v in bmx.verts:
-        if v.co.z < Z_CHIN + 0.03 or v.co.z > HOLE[0] + 0.7 * HOLE[1] or abs(v.co.x) < 0.04:
-            continue  # hanya sisi pipi: dahi dan dagu tidak diubah
-        d = kd.find(v.co)[2]
-        if d < R:
-            t = 1 - d / R
-            infl[v] = t * t * (3 - 2 * t)
-    for v, w in infl.items():
-        zc = min(v.co.z, HEAD_C_Z)
-        c = Vector((0, body_cy(zc), zc))
-        dv = v.co - c
-        L = dv.length
-        if L < 1e-6:
-            continue
-        dv.normalize()
-        hit = head_bvh.ray_cast(c, dv, L + 0.3)
-        if hit[0] is None:
-            continue
-        target = hit[3] + HUG_OFF
-        if L > target:
-            v.co = c + dv * (L + (target - L) * w)
-    rimset = set(rim)
-    for _ in range(3):
-        new = {}
-        for v in infl:
-            if v in rimset:
-                continue
-            nb = [e.other_vert(v).co for e in v.link_edges]
-            if nb:
-                new[v] = v.co.lerp(sum(nb, Vector()) / len(nb), 0.4)
-        for v, c in new.items():
-            v.co = c
-    for v in infl:  # jangan masuk ke kepala
-        zc = min(v.co.z, HEAD_C_Z)
-        c = Vector((0, body_cy(zc), zc))
-        dv = v.co - c
-        L = dv.length
-        if L > 1e-6:
-            hit = head_bvh.ray_cast(c, dv.normalized(), L + 0.3)
-            if hit[0] is not None and L < hit[3] + 0.003:
-                v.co = c + dv.normalized() * (hit[3] + 0.003)
-
-
-def build_tube(zs, pointfn, n_theta=N_THETA, uvscale=(4, 3), dome=False, hole=None, cen_y=None, post=None):
+def build_grid(ring_pts, dome=False, hole=None, cen_y=None):
+    """Permukaan dari cincin-cincin titik (bawah ke atas), kolom 0 di tengah belakang.
+    Tiap titik diberi label ring/kolom untuk UV."""
+    n_theta = len(ring_pts[0])
+    zs = ring_pts
     bmx = bmesh.new()
-    uv = bmx.loops.layers.uv.new("UVMap")
+    l_ring = bmx.verts.layers.int.new("ring")
+    l_col = bmx.verts.layers.int.new("col")
     rings = []
-    for z in zs:
-        rings.append([bmx.verts.new(pointfn(z, 2 * math.pi * i / n_theta)) for i in range(n_theta)])
-    zspan = zs[-1] - zs[0]
+    for j, pts in enumerate(ring_pts):
+        ring = []
+        for i in range(n_theta):
+            v = bmx.verts.new(Vector(pts[i]))
+            v[l_ring], v[l_col] = j, i
+            ring.append(v)
+        rings.append(ring)
     for j in range(len(zs) - 1):
         for i in range(n_theta):
             i2 = (i + 1) % n_theta
             try:
-                f = bmx.faces.new((rings[j][i], rings[j][i2], rings[j + 1][i2], rings[j + 1][i]))
+                bmx.faces.new((rings[j][i], rings[j][i2], rings[j + 1][i2], rings[j + 1][i]))
             except ValueError:
                 continue
-            u0, u1 = i / n_theta * uvscale[0], (i + 1) / n_theta * uvscale[0]
-            v0, v1 = (zs[j] - zs[0]) / zspan * uvscale[1], (zs[j + 1] - zs[0]) / zspan * uvscale[1]
-            for loop, (u, v) in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
-                loop[uv].uv = (u, v)
     if dome:
         bmesh.ops.remove_doubles(bmx, verts=bmx.verts, dist=0.0003)
-    if hole:  # bukaan wajah di depan (-Y)
+    if hole:  # bukaan wajah di depan (-Y), oval
         hz, hh, hw = hole
         kill = []
         for f in bmx.faces:
             c = f.calc_center_median()
-            if c.y < cen_y(c.z) and (c.x / hwz(c.z)) ** 2 + ((c.z - hz) / hh) ** 2 < 1:
+            if c.y < cen_y(c.z) and (c.x / hw) ** 2 + ((c.z - hz) / hh) ** 2 < 1:
                 kill.append(f)
         bmesh.ops.delete(bmx, geom=kill, context="FACES")
-        for v in bmx.verts:  # haluskan tepi bukaan: proyeksikan ke elips
-            if any(e.is_boundary for e in v.link_edges):
-                r = math.hypot(v.co.x / hwz(v.co.z), (v.co.z - hz) / hh)
-                if 0.4 < r < 1.8 and v.co.y < cen_y(v.co.z):
+        rim = set()
+        for v in bmx.verts:  # tepi bukaan diproyeksikan ke oval
+            if v.co.y < cen_y(v.co.z) and any(e.is_boundary for e in v.link_edges):
+                r = math.hypot(v.co.x / hw, (v.co.z - hz) / hh)
+                if 0.4 < r < 1.8:
                     v.co.x /= r
                     v.co.z = hz + (v.co.z - hz) / r
-        if hole:
-            loop = [v for v in bmx.verts if any(e.is_boundary for e in v.link_edges) and v.co.y < cen_y(v.co.z)
-                    and 0.4 < math.hypot(v.co.x / hwz(v.co.z), (v.co.z - hz) / hh) < 1.8]
-            for _ in range(3):
-                new = {}
-                for v in loop:
-                    nb = [e.other_vert(v) for e in v.link_edges if e.is_boundary and e.other_vert(v) in loop]
-                    if len(nb) == 2:
-                        new[v] = (nb[0].co + nb[1].co + 2 * v.co) / 4
-                for v, c in new.items():
-                    v.co = c
-        if post:
-            post(bmx)
-        if False:  # bingkai gulung dibuang (bermanik-manik)
-            loop.sort(key=lambda v: math.atan2((v.co.z - hz) / hh, v.co.x / hw))
-            cuv = bmx.loops.layers.uv.active
-            rings_b = []
-            for v in loop:
-                c = v.co.copy()
-                out = Vector((0, -1, 0)) * 0.0045
-                ring = []
-                tang = Vector((0, 0, 1))
-                for sd in range(6):
-                    a = 2 * math.pi * sd / 6
-                    ring.append(bmx.verts.new(c + out + Vector((0.0026 * math.cos(a), -0.0026 * abs(math.sin(a)), 0.0026 * math.sin(a)))))
-                rings_b.append(ring)
-            for k in range(len(rings_b)):
-                a_, b_ = rings_b[k], rings_b[(k + 1) % len(rings_b)]
-                if (a_[0].co - b_[0].co).length > 0.03:
-                    continue
-                for sd in range(6):
-                    try:
-                        f_ = bmx.faces.new((a_[sd], a_[(sd + 1) % 6], b_[(sd + 1) % 6], b_[sd]))
-                    except ValueError:
-                        continue
-                    for lp in f_.loops:
-                        lp[cuv].uv = (0.5, 0.5)
+                    rim.add(v)
+        for _ in range(3):  # haluskan tepi
+            new = {}
+            for v in rim:
+                nb = [e.other_vert(v) for e in v.link_edges if e.is_boundary and e.other_vert(v) in rim]
+                if len(nb) == 2:
+                    new[v] = (nb[0].co + nb[1].co + 2 * v.co) / 4
+            for v, c in new.items():
+                v.co = c
     bmesh.ops.recalc_face_normals(bmx, faces=bmx.faces)
     return bmx
 
@@ -613,85 +579,485 @@ def zgrid(spec):
     return np.array(out)
 
 
-# --- telekung
-zs_tel = zgrid([(Z_HEM_T, Z_HEM_T + 0.14, 0.006), (Z_HEM_T + 0.14, 1.36, 0.02), (1.36, HOOD_TOP, 0.008)])
-tel = build_tube(zs_tel, telekung_point, uvscale=(4, 3), dome=True, hole=HOLE, cen_y=centre_y)
-tel_ob = finish_object("mukena_telekung", tel, mat_kain, solidify=0.003)
-tel.free()
+def make_object(name, bmx, mat, smooth=True):
+    me = bpy.data.meshes.new(name)
+    bmx.to_mesh(me)
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    for p in me.polygons:
+        p.use_smooth = smooth
+    return ob
 
-# --- rok
-zs_rok = zgrid([(0.004, 0.30, 0.02), (0.30, Z_WAIST, 0.025)])
-rok = build_tube(zs_rok, rok_point, n_theta=320, uvscale=(3, 3))
-rok_ob = finish_object("mukena_rok", rok, mat_kain, solidify=0.003)
-rok.free()
 
-# --- renda: pita bergigi di hem + dua garis + tali kerudung
+def unwrap_metric(ob, n_theta, z_up):
+    """Bentangkan kain seperti pola jahit (ABF), jahitan di tengah belakang.
+    Hasil: UV per-loop dalam meter, depan tegak lurus ke atas, pulau mulai di (0, 0)."""
+    me = ob.data
+    cv = np.array([d.value for d in me.attributes["col"].data])
+    rv = np.array([d.value for d in me.attributes["ring"].data])
+    for e in me.edges:
+        a, b = e.vertices
+        e.use_seam = bool(cv[a] == 0 and cv[b] == 0)
+    me.uv_layers.new(name="UVMap")
+    bpy.context.view_layer.update()
+    for o in bpy.context.scene.objects:
+        if o is not None:
+            o.select_set(False)
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    methods = [i.identifier for i in bpy.ops.uv.unwrap.get_rna_type().properties["method"].enum_items]
+    bpy.ops.uv.unwrap(method="ANGLE_BASED" if "ANGLE_BASED" in methods else methods[0], margin=0.0)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    me = ob.data
+    nl = len(me.loops)
+    uv = np.zeros(nl * 2)
+    me.uv_layers["UVMap"].data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2)
+    lv = np.zeros(nl, dtype=np.int64)
+    me.loops.foreach_get("vertex_index", lv)
+    # skala ke meter: luas 3D / luas UV
+    a3 = sum(p.area for p in me.polygons)
+    auv = 0.0
+    for p in me.polygons:
+        q = uv[p.loop_start:p.loop_start + p.loop_total]
+        auv += 0.5 * abs(np.dot(q[:, 0], np.roll(q[:, 1], -1)) - np.dot(q[:, 1], np.roll(q[:, 0], -1)))
+    uv = uv * math.sqrt(a3 / auv)
+    vuv = {}
+    for k, vi in enumerate(lv):
+        vuv.setdefault(int(vi), uv[k])
+    def vid(ring, col):
+        return int(np.where((rv == ring) & (cv == col))[0][0])
+    front = n_theta // 2  # THETA0 + pi = depan (-Y)
+    p0 = vuv[vid(0, front)]
+    p1 = vuv[vid(z_up, front)]
+    ang = math.pi / 2 - math.atan2(p1[1] - p0[1], p1[0] - p0[0])
+    R = np.array([[math.cos(ang), -math.sin(ang)], [math.sin(ang), math.cos(ang)]])
+    uv = uv @ R.T
+    vuv = {k: R @ v for k, v in vuv.items()}
+    if vuv[vid(0, front + 1)][0] < vuv[vid(0, front)][0]:  # +x harus ke kanan dilihat dari depan
+        uv[:, 0] *= -1
+        vuv = {k: np.array([-v[0], v[1]]) for k, v in vuv.items()}
+    lo = uv.min(0)
+    uv -= lo
+    hem = [vuv[vid(0, c)] - lo for c in range(n_theta)]
+    return uv, uv.max(0), hem
+
+
+def solidify(ob, t, mat):
+    mod = ob.modifiers.new("solid", "SOLIDIFY")
+    mod.thickness = t
+    mod.offset = 1
+    me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    ob.modifiers.remove(mod)
+    old = ob.data
+    ob.data = me2
+    bpy.data.meshes.remove(old)
+    me2.name = ob.name
+    me2.materials.clear()
+    me2.materials.append(mat)
+
+
+# --- lengan terentang sebagai kapsul: kain harus lewat di atas / di luar lengan
+from mathutils.kdtree import KDTree
+
+
+def arm_capsule(sgn):
+    P = arm_pts[arm_pts[:, 0] * sgn > 0.10]
+    m = P.mean(0)
+    _, _, vt = np.linalg.svd(P - m, full_matrices=False)
+    d = vt[0] if vt[0][0] * sgn > 0 else -vt[0]
+    t = (P - m) @ d
+    radial = np.linalg.norm((P - m) - np.outer(t, d), axis=1)
+    edges = np.arange(t.min(), t.max() + 0.02, 0.02)
+    rb = np.array([np.percentile(radial[(t >= a) & (t < a + 0.02)], 95) if np.any((t >= a) & (t < a + 0.02)) else 0.03
+                   for a in edges])
+    return dict(m=m, d=d, t0=float(t.min()), t1=float(t.max()), edges=edges, r=np.minimum(smooth(rb, 3), 0.055))
+
+
+ARMS_C = [arm_capsule(1), arm_capsule(-1)]
+
+
+def push_arms(p, margin=0.018):
+    for c in ARMS_C:
+        t = float((p - c["m"]) @ c["d"])
+        tc = min(max(t, c["t0"]), c["t1"])  # di luar ujung: jarak ke ujung (ujung kapsul bulat)
+        ax = c["m"] + c["d"] * tc
+        off = p - ax
+        dist = float(np.linalg.norm(off))
+        r = float(np.interp(tc, c["edges"], c["r"])) + margin
+        if dist < r:
+            p = ax + (off / dist if dist > 1e-6 else np.array([0.0, 0.0, 1.0])) * r
+    return p
+
+
+# badan tanpa lengan (kepala, badan, kaki) sebagai BVH
+_kd = KDTree(len(arm_pts))
+for k_, q_ in enumerate(arm_pts):
+    _kd.insert(q_, k_)
+_kd.balance()
+_mv = [v.co.copy() for v in mannequin.data.vertices]
+_is_arm = [(_kd.find(v)[2] or 1.0) < 1e-3 for v in _mv]
+body_bvh = BVHTree.FromPolygons(_mv, [tuple(p.vertices) for p in mannequin.data.polygons])  # badan + lengan
+
+
+def push_body(p, margin=0.018):
+    if p[2] > 1.50:
+        return p
+    c = np.array([0.0, body_cy(p[2]), p[2]])
+    d = p - c
+    d[2] = 0
+    r = float(np.linalg.norm(d))
+    if r < 1e-6:
+        return p
+    d /= r
+    # sinar dari luar ke arah sumbu: kena permukaan TERLUAR (lengan bila ada di luar badan)
+    far = 1.2
+    hit = body_bvh.ray_cast(Vector(c + d * far), Vector(-d), far)
+    if hit[0] is not None and r < far - hit[3] + margin:
+        p = c + d * (far - hit[3] + margin)
+    return p
+
+
+def rok_centre(z):
+    return centre_y(z, shift=0.03, top=0.9, span=0.9)
+
+
+def push_rok(p, margin=0.025):
+    z = p[2]
+    if z > ROK_TOP + 0.01:
+        return p
+    A, B, cyr = rok_Af(z) + margin, rok_Bf(z) + margin, rok_centre(z)
+    q = (p[0] / A) ** 2 + ((p[1] - cyr) / B) ** 2
+    if q < 1:
+        s_ = 1 / math.sqrt(q)
+        p = np.array([p[0] * s_, cyr + (p[1] - cyr) * s_, z])
+    return p
+
+
+def push_all(p):
+    return push_rok(push_body(p))
+
+
+# --- telekung: bagian atas (kerudung + pundak) dari cincin, bagian bawah jubah lingkaran
+Z_S = 1.50                        # batas: di atas ini kerudung, di bawahnya kain jatuh dari pundak ke hem
+N_LOW = 46
+# hem jubah: oval di sekitar lutut, sedikit naik di samping (kain tertahan bahu dan lengan)
+Z_HEM_FRONT = 0.60
+Z_HEM_SIDE = 0.66
+XH, YH = 0.38, 0.28               # setengah lebar dan setengah tebal hem
+CYH = body_cy(0.9)
+
+
+def hem_point(th):
+    c, s_ = math.cos(th), math.sin(th)
+    return np.array([XH * c, CYH + YH * s_, Z_HEM_FRONT + (Z_HEM_SIDE - Z_HEM_FRONT) * c * c])
+
+
+THS = [THETA0 + 2 * math.pi * i / N_THETA for i in range(N_THETA)]
+Z_A = 1.62  # kain "digantung" di samping kepala, lalu ditarik kencang ke hem melewati titik terluar bahu/lengan
+
+
+def sec_front(th):
+    """1 di depan wajah, 0 ke samping/belakang (sama dengan telekung_point)."""
+    return float(np.clip(1 - abs(((th + math.pi / 2 + math.pi) % (2 * math.pi)) - math.pi) / 1.1, 0, 1))
+
+
+def axis(z):
+    return np.array([0.0, body_cy(z), z])
+
+
+def outer_r(z, u, margin=0.02):
+    """Jarak dari sumbu ke permukaan TERLUAR (kepala, badan, lengan, rok) ke arah u pada ketinggian z."""
+    c = axis(z)
+    far = 1.2
+    hit = body_bvh.ray_cast(Vector((c[0] + u[0] * far, c[1] + u[1] * far, z)), Vector((-u[0], -u[1], 0.0)), far)
+    r = far - hit[3] + margin if hit[0] is not None else 0.0
+    if z <= ROK_TOP:
+        A_, B_, dy = rok_Af(z), rok_Bf(z), rok_centre(z) - c[1]
+        qa = (u[0] / A_) ** 2 + (u[1] / B_) ** 2
+        qb = -2 * u[1] * dy / B_ ** 2
+        qc = (dy / B_) ** 2 - 1
+        r = max(r, (-qb + math.sqrt(max(qb * qb - 4 * qa * qc, 0.0))) / (2 * qa) + 0.025)
+    return r
+
+
+def taut(th):
+    """Garis kain seperti tali kencang dari samping kepala (Z_A) ke hem: selubung luar dari
+    kepala, bahu, lengan, dan rok. Hasil: arah u dan fungsi r(z)."""
+    H = hem_point(th)
+    cH = axis(H[2])
+    u = H[:2] - cH[:2]
+    u /= np.linalg.norm(u)
+    rA = float((np.array(telekung_point(Z_A, th))[:2] - axis(Z_A)[:2]) @ u)
+    pts = [(-Z_A, rA)] + [(-z, outer_r(z, u)) for z in np.arange(Z_A - 0.01, H[2] + 0.005, -0.01)]
+    pts.append((-H[2], float(np.linalg.norm(H[:2] - cH[:2]))))
+    hull = []
+    for q in pts:  # selubung atas (monotone chain)
+        while len(hull) >= 2 and ((hull[-1][0] - hull[-2][0]) * (q[1] - hull[-2][1])
+                                  - (hull[-1][1] - hull[-2][1]) * (q[0] - hull[-2][0])) >= 0:
+            hull.pop()
+        hull.append(q)
+    ht = np.array([h_[0] for h_ in hull])
+    hr = np.array([h_[1] for h_ in hull])
+    return u, H, (lambda z: float(np.interp(-z, ht, hr)))
+
+
+def smoothstep(x):
+    x = min(max(x, 0.0), 1.0)
+    return x * x * (3 - 2 * x)
+
+
+def drape_point(z, th, u, rz):
+    """Titik kain pada ketinggian z: garis kencang, dicampur dengan kerudung yang menempel di depan wajah
+    dan di atas Z_A."""
+    p = axis(z)
+    p = np.array([p[0] + u[0] * rz(z), p[1] + u[1] * rz(z), z])
+    w = sec_front(th) * smoothstep((z - 1.42) / 0.06)
+    w = max(w, smoothstep((z - (Z_A - 0.03)) / 0.03))
+    if w > 0:
+        p = p * (1 - w) + np.array(telekung_point(z, th)) * w
+    return p
+
+
+zs_top = zgrid([(Z_S, HOOD_TOP, 0.008)])
+G = np.zeros((N_LOW + 1, N_THETA, 3))
+TOP = []
+for i, th in enumerate(THS):
+    u, H, rz = taut(th)
+    zz = np.linspace(H[2], Z_S, 240)
+    line = np.array([drape_point(z, th, u, rz) for z in zz])
+    s_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+    for j in range(N_LOW + 1):
+        sj = s_[-1] * (j / N_LOW) ** 1.15
+        k = int(min(np.searchsorted(s_, sj), len(s_) - 1))
+        f = 0.0 if k == 0 else (sj - s_[k - 1]) / max(s_[k] - s_[k - 1], 1e-9)
+        b = line[max(k - 1, 0)] + (line[k] - line[max(k - 1, 0)]) * f
+        tfrac = sj / s_[-1]
+        rd = np.array([u[0], u[1], 0.0])
+        amp = 0.035 * (1 - tfrac) ** 1.3 * (0.55 * math.sin(7 * th + 1.0) + 0.3 * math.sin(11 * th + 2.3) + 0.15 * math.sin(17 * th + 0.4))
+        G[j, i] = b + rd * amp
+    TOP.append([drape_point(z, th, u, rz) if z <= Z_A else np.array(telekung_point(z, th)) for z in zs_top])
+for j in range(N_LOW):                        # kain tidak menembus badan, rok, lengan
+    for i in range(N_THETA):
+        G[j, i] = push_all(G[j, i])
+for _ in range(3):                            # haluskan sedikit, lalu jaga lagi
+    L = G.copy()
+    L[1:N_LOW] = 0.5 * G[1:N_LOW] + 0.125 * (G[0:N_LOW - 1] + G[2:N_LOW + 1]
+                                              + np.roll(G[1:N_LOW], 1, 1) + np.roll(G[1:N_LOW], -1, 1))
+    G = L
+    for j in range(N_LOW):
+        for i in range(N_THETA):
+            G[j, i] = push_all(G[j, i])
+
+rings = [list(G[j]) for j in range(N_LOW)] + [[TOP[i][k] for i in range(N_THETA)] for k in range(len(zs_top))]
+tel_ob = make_object("mukena_telekung", build_grid(rings, dome=True, hole=HOLE, cen_y=centre_y), mat_kain)
+
+zs_rok = zgrid([(0.004, 0.30, 0.02), (0.30, ROK_TOP, 0.025)])
+N_ROK = 320
+rok_ob = make_object("mukena_rok", build_tube(zs_rok, rok_point, n_theta=N_ROK), mat_kain)
+
+uv_tel, size_tel, hem_tel = unwrap_metric(tel_ob, N_THETA, N_LOW // 2)
+uv_rok, size_rok, _ = unwrap_metric(rok_ob, N_ROK, int(np.argmin(np.abs(zs_rok - 0.6))))
+TEX_M = np.maximum(size_tel, size_rok) + 0.04  # ukuran kain di tekstur (meter): satu tekstur untuk semua bagian
+for ob, uv in ((tel_ob, uv_tel), (rok_ob, uv_rok)):
+    ob.data.uv_layers["UVMap"].data.foreach_set("uv", ((uv + 0.02) / TEX_M).ravel())
+    for a in ("ring", "col"):
+        ob.data.attributes.remove(ob.data.attributes[a])
+    solidify(ob, 0.003, mat_kain)
+    for p in ob.data.polygons:
+        p.use_smooth = True
+with open(os.path.join(TEX_DIR, "uv_info.json"), "w") as fh:
+    json.dump({"tex_w_m": float(TEX_M[0]), "tex_h_m": float(TEX_M[1]),
+               "telekung_m": [float(x) for x in size_tel], "rok_m": [float(x) for x in size_rok],
+               "tel_hem": [[float((h[0] + 0.02) / TEX_M[0]), float((h[1] + 0.02) / TEX_M[1])] for h in hem_tel]}, fh)
+print("UV kain", "tekstur", TEX_M.round(3), "m; telekung", size_tel.round(3), "rok", size_rok.round(3))
+
+# --- titik pada jubah diukur dari hem: kolom (boleh pecahan) dan jarak d sepanjang kain dari hem
+ARC = np.zeros((N_LOW + 1, N_THETA))
+ARC[1:] = np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2), axis=0)
+
+
+def _along(i, d):
+    if d <= 0:
+        dv = G[0, i] - G[1, i]
+        return G[0, i] + dv / np.linalg.norm(dv) * (-d)
+    a = ARC[:, i]
+    j = int(min(max(np.searchsorted(a, d), 1), N_LOW))
+    f = (d - a[j - 1]) / max(a[j] - a[j - 1], 1e-9)
+    return G[j - 1, i] + (G[j, i] - G[j - 1, i]) * min(f, 1.0)
+
+
+def cloth_at(i_f, d):
+    i0 = int(math.floor(i_f))
+    f = i_f - i0
+    return _along(i0 % N_THETA, d) * (1 - f) + _along((i0 + 1) % N_THETA, d) * f
+
+
+def cloth_point(i_f, d, off):
+    p = cloth_at(i_f, d)
+    du = cloth_at(i_f + 0.5, d) - cloth_at(i_f - 0.5, d)
+    dv = cloth_at(i_f, d + 0.01) - cloth_at(i_f, d - 0.01)
+    n = np.cross(du, dv)
+    n /= max(np.linalg.norm(n), 1e-9)
+    if n[0] * p[0] + n[1] * (p[1] - body_cy(p[2])) < 0:
+        n = -n
+    return Vector(p + n * off)
+
+
+# --- renda, garis hem, tali kerudung (tiga node, material mat_renda), bordir (file terpisah)
 OFF = 0.0058  # di luar permukaan kain (tebal kain 3 mm)
-lace = bmesh.new()
-uvl = lace.loops.layers.uv.new("UVMap")
 
 
-def add_band(z_top, z_bot_fn, rows, width_u, offset=OFF, N=N_THETA):
-    """Pita melingkar: baris z_top ... z_bot(th)."""
-    N_THETA = N
-    rr = []
-    for r in range(rows + 1):
-        ring = []
-        for i in range(N_THETA):
-            th = 2 * math.pi * i / N_THETA
-            zb = z_bot_fn(th)
-            z = z_top + (zb - z_top) * r / rows
-            ring.append(lace.verts.new(telekung_point(z, th, extra=offset)))
-        rr.append(ring)
-    for r in range(rows):
-        for i in range(N_THETA):
-            i2 = (i + 1) % N_THETA
-            try:
-                f = lace.faces.new((rr[r][i], rr[r][i2], rr[r + 1][i2], rr[r + 1][i]))
-            except ValueError:
-                continue
-            u0, u1 = i / N_THETA * width_u, (i + 1) / N_THETA * width_u
-            v0, v1 = r / rows, (r + 1) / rows
-            for loop, (u, v) in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
-                loop[uvl].uv = (u, v)
+def new_bm():
+    b = bmesh.new()
+    return b, b.loops.layers.uv.new("UVMap")
+
+
+def grid_faces(bm, uvl, P, U, V, closed=True):
+    """Sambung grid titik P[baris][kolom] dengan UV U[baris][kolom(+1)], V[baris] (skalar) atau V[baris][kolom]."""
+    vv = [[bm.verts.new(p) for p in row] for row in P]
+    n = len(P[0])
+    for r in range(len(P) - 1):
+        for i in range(n if closed else n - 1):
+            i2 = (i + 1) % n
+            f = bm.faces.new((vv[r][i], vv[r][i2], vv[r + 1][i2], vv[r + 1][i]))
+            ui2 = i + 1 if closed else i2
+
+            def vat(rr, cc):
+                return V[rr][cc] if isinstance(V[rr], (list, tuple)) else V[rr]
+            for loop, uv in zip(f.loops, ((U[r][i], vat(r, i)), (U[r][ui2], vat(r, i2)),
+                                          (U[r + 1][ui2], vat(r + 1, i2)), (U[r + 1][i], vat(r + 1, i)))):
+                loop[uvl].uv = uv
+
+
+def hem_band(bm, uvl, d_rows, M, off, u_of, v_rows):
+    """Pita sepanjang hem: d_rows = daftar fungsi d(th) (atas ke bawah), M kolom."""
+    P = []
+    for dfun in d_rows:
+        P.append([cloth_point(m * N_THETA / M, dfun(THETA0 + 2 * math.pi * m / M), off) for m in range(M)])
+    U = [u_of(row) for row in P]
+    grid_faces(bm, uvl, P, U, v_rows)
+
+
+def arc_u(row, tile):
+    s = [0.0]
+    for i in range(len(row)):
+        s.append(s[-1] + (row[(i + 1) % len(row)] - row[i]).length)
+    return [x / tile for x in s]
 
 
 SCALLOP = 64
-add_band(Z_HEM_T + 0.050, lambda th: Z_HEM_T - 0.016 * abs(math.sin(SCALLOP * th / 2)) ** 1.6 + 0.002, 4, 55, N=768)
-add_band(Z_HEM_T + 0.085, lambda th: Z_HEM_T + 0.077, 1, 48, offset=OFF - 0.0015)
-add_band(Z_HEM_T + 0.110, lambda th: Z_HEM_T + 0.102, 1, 48, offset=OFF - 0.0015)
+renda_bm, uvl = new_bm()
+hem_band(renda_bm, uvl, [lambda th, d=d: d for d in (0.05, 0.0375, 0.025, 0.0125)]
+         + [lambda th: 0.002 - 0.016 * abs(math.sin(SCALLOP * th / 2)) ** 1.6],
+         768, OFF, lambda row: [m / 768 * 55 for m in range(769)], [r / 4 for r in range(5)])
+renda_ob = finish_object("mukena_renda", renda_bm, mat_renda, solidify=0.0015)
+garis_bm, uvl = new_bm()
+for d0, d1 in ((0.085, 0.077), (0.110, 0.102)):
+    hem_band(garis_bm, uvl, [lambda th, d=d0: d, lambda th, d=d1: d], 384, OFF - 0.0015,
+             lambda row: [m / 384 * 48 for m in range(385)], [0, 1])
+garis_ob = finish_object("mukena_garis", garis_bm, mat_renda, solidify=0.0015)
 
-# tali kerudung: setengah cincin tipis di belakang kepala, menyatu dengan sisi bukaan wajah
-th0 = -math.pi / 2 + 1.05
-th1 = 3 * math.pi / 2 - 1.05
+# tali kerudung: setengah cincin di belakang kepala, ujungnya menyusup ke kain
+tali_bm, uvl = new_bm()
+th0, th1 = -math.pi / 2 + 1.05, 3 * math.pi / 2 - 1.05
 n_path, n_side, r_cord = 120, 8, 0.0055
-prev = None
 rings_c = []
 for k in range(n_path + 1):
     th = th0 + (th1 - th0) * k / n_path
     ends = min(k, n_path - k) / (0.12 * n_path)
     c = telekung_point(tie_z(th), th, extra=-0.003 + 0.0088 * min(1.0, ends))
     radial = (c - Vector((0, centre_y(c.z), c.z))).normalized()
-    up = Vector((0, 0, 1))
-    ring = []
-    for s in range(n_side):
-        a = 2 * math.pi * s / n_side
-        ring.append(lace.verts.new(c + radial * (r_cord * math.cos(a)) + up * (r_cord * math.sin(a))))
-    rings_c.append(ring)
+    rings_c.append([tali_bm.verts.new(c + radial * (r_cord * math.cos(2 * math.pi * s_ / n_side))
+                                      + Vector((0, 0, r_cord * math.sin(2 * math.pi * s_ / n_side))))
+                    for s_ in range(n_side)])
 for k in range(n_path):
-    for s in range(n_side):
-        s2 = (s + 1) % n_side
-        try:
-            f = lace.faces.new((rings_c[k][s], rings_c[k][s2], rings_c[k + 1][s2], rings_c[k + 1][s]))
-        except ValueError:
-            continue
+    for s_ in range(n_side):
+        s2 = (s_ + 1) % n_side
+        f = tali_bm.faces.new((rings_c[k][s_], rings_c[k][s2], rings_c[k + 1][s2], rings_c[k + 1][s_]))
         for loop in f.loops:
             loop[uvl].uv = (0.5, 0.5)
-bmesh.ops.recalc_face_normals(lace, faces=lace.faces)
-renda_ob = finish_object("mukena_renda", lace, mat_renda, solidify=0.0015)
-lace.free()
+bmesh.ops.recalc_face_normals(tali_bm, faces=tali_bm.faces)
+tali_ob = finish_object("mukena_tali", tali_bm, mat_renda)
+for b_ in (renda_bm, garis_bm, tali_bm):
+    b_.free()
 
-# ---------- 7. Pratinjau (opsional) dan simpan .blend ----------
+
+# renda/bordir lebar (satu ubin tekstur = 10 cm x 13,8 cm, tepi bergelombang di bawah):
+# hem jubah, jalur tengah depan dari dagu ke hem, dahi, dan hem rok
+def front_point(x, z, extra=0.0):
+    """Titik pada permukaan depan kerudung dengan koordinat x dan z tertentu."""
+    lo, hi = -math.pi + 0.03, -0.03
+    for _ in range(28):
+        mid = 0.5 * (lo + hi)
+        if telekung_point(z, mid).x < x:
+            lo = mid
+        else:
+            hi = mid
+    return telekung_point(z, 0.5 * (lo + hi), extra=extra)
+
+
+BORDIR_TILE = (0.10, 0.138)
+bordir_bm, uvl = new_bm()
+NB = 768
+D_TOP, D_BOT = 0.10, -0.06
+d_rows = [D_TOP + (D_BOT - D_TOP) * r / 6 for r in range(7)]
+P = [[cloth_point(m * N_THETA / NB, d, OFF + 0.0005) for m in range(NB)] for d in d_rows]
+u_hem = arc_u(P[4], BORDIR_TILE[0])                     # diukur di garis hem (d = 0)
+grid_faces(bordir_bm, uvl, P, [u_hem] * len(P), [1 - r / 6 for r in range(7)])
+
+# jalur renda tengah depan: dari atas renda hem sampai bawah dagu, lebar 10 cm, bergelombang di kedua tepi
+i_front = N_THETA // 2
+d_end = float(ARC[-1, i_front]) - 0.01
+P, U, V = [], [], []
+d = 0.08
+while d <= d_end + 1e-6:
+    spacing = float(np.linalg.norm(cloth_at(i_front + 1, d) - cloth_at(i_front, d)))
+    row, urow, vrow = [], [], []
+    for k in range(-3, 4):
+        lat = k / 3 * 0.05
+        row.append(cloth_point(i_front + lat / max(spacing, 1e-4), d, OFF + 0.0015))
+        urow.append(d / BORDIR_TILE[0])
+        vrow.append(0.55 * (1 - abs(k) / 3))
+    P.append(row)
+    U.append(urow)
+    V.append(vrow)
+    d = min(d + 0.02, d_end) if d < d_end else d + 1
+grid_faces(bordir_bm, uvl, P, U, V, closed=False)
+
+# renda dahi: setengah atas bukaan wajah, sedikit berkerut
+hz, hh, hw = HOLE
+SC = [1.0, 1.09, 1.18, 1.27, 1.36]
+NF = 90
+P = []
+for k, sc in enumerate(SC):
+    t = k / (len(SC) - 1)
+    P.append([front_point(hw * sc * math.cos(ph), hz + hh * sc * math.sin(ph),
+                          extra=0.0035 + math.sin(math.pi * t) * 0.002 * (0.5 + 0.5 * math.sin(40 * ph)))
+              for ph in np.linspace(math.radians(8), math.radians(172), NF)])
+u_in = arc_u(P[0], BORDIR_TILE[0] / 2)[:NF]
+grid_faces(bordir_bm, uvl, P, [u_in] * len(SC), [0.45 * (1 - k / (len(SC) - 1)) for k in range(len(SC))], closed=False)
+
+# renda hem rok
+NR = 640
+P = []
+for z in (0.13, 0.10, 0.07, 0.04, 0.006):
+    row = []
+    for m in range(NR):
+        q = rok_point(z, THETA0 + 2 * math.pi * m / NR)
+        rd = Vector((q.x, q.y - rok_centre(z), 0)).normalized()
+        row.append(q + rd * 0.0045)
+    P.append(row)
+grid_faces(bordir_bm, uvl, P, [arc_u(P[-1], BORDIR_TILE[0])] * 5, [0.8, 0.6, 0.4, 0.2, 0.0])
+bmesh.ops.recalc_face_normals(bordir_bm, faces=bordir_bm.faces)
+bordir_ob = finish_object("mukena_bordir", bordir_bm, mat_bordir)
+bordir_bm.free()
+
+
+# ---------- 8. Pratinjau (opsional) dan simpan .blend ----------
 os.makedirs(WORK, exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, "mukena.blend"))
 
@@ -712,11 +1078,19 @@ if PREVIEW:
         bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(cam)
 
-# ---------- 8. Ekspor ----------
+# ---------- 9. Ekspor: model utama, lalu bordir sebagai file terpisah (dimuat web bila dipilih) ----------
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
-for o in bpy.data.objects:
-    o.select_set(o.type == "MESH")
-bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=True, export_apply=False, export_yup=True)
+
+
+def export(path, objs):
+    for o in bpy.data.objects:
+        o.select_set(o in objs)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=False, export_yup=True)
+
+
+main_objs = [o for o in bpy.data.objects if o.type == "MESH" and o is not bordir_ob]
+export(OUT, main_objs)
+export(OUT_BORDIR, [bordir_ob])
 tri = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == "MESH"}
 print("TRIANGLES", tri)
-print("DONE", OUT, os.path.getsize(OUT) / 1e6, "MB")
+print("DONE", OUT, os.path.getsize(OUT) / 1e6, "MB;", OUT_BORDIR, os.path.getsize(OUT_BORDIR) / 1e6, "MB")
