@@ -12,3 +12,4 @@
 | 2026-12-06 | Claude Code (Anthropic) | `lib/stage.ts`, `components/MukenaScene.tsx` (pencahayaan, latar, bahan kain) | Rig cahaya ala studio foto, tiga latar, sheen kain; rujukan three.js docs dan panduan lighting fashion; diuji di browser |
 | 2026-12-06 | Claude Code (Anthropic) | `lib/stage.ts` (ruang butik 4 tembok, papan logo), `app/page.tsx` (logo di header), `public/brand/nayyara-logo.png` | Logo Nayyara dari gambar pengguna; diuji di browser |
 | 2026-12-06 | Claude Code (Anthropic) | `scripts/make_variants.py` (peta normal/roughness kain, normal renda), `components/MukenaScene.tsx` (normalMap/roughnessMap) | Tekstur PBR kain prosedural; kekuatan relief disetel dari tangkapan layar |
+| 2026-12-06 | Claude Code (Anthropic) | `lib/props.ts`, `lib/stage.ts`, `components/MukenaScene.tsx` (perabotan dan hiasan photoshoot, tombol Perabotan) | Properti prosedural; dicek di browser dari beberapa sudut |

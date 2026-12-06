@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { buildProps } from "./props";
 
 // Panggung ala photoshoot: latar (cyclorama / ruang), environment softbox, dan bahan kain.
 // Rujukan: rig fashion studio (key + fill + rim, latar disinari terpisah agar jadi gradasi),
@@ -165,7 +166,7 @@ function cycloramaGeometry(width: number, zFront: number, zBack: number, radius:
   return geo;
 }
 
-export type BuiltSet = { group: THREE.Group; dispose: () => void };
+export type BuiltSet = { group: THREE.Group; props: THREE.Group; dispose: () => void };
 
 export function buildSet(id: SetId): BuiltSet {
   const group = new THREE.Group();
@@ -243,9 +244,15 @@ export function buildSet(id: SetId): BuiltSet {
     wall(Math.PI / 2, [-R, 0], false); // kiri
     wall(-Math.PI / 2, [R, 0], false); // kanan
   }
+  const props = buildProps(4.8, id === "butik"); // perabotan dan hiasan (bisa dimatikan dari tombol Perabotan)
+  group.add(props.group);
   return {
     group,
-    dispose: () => disposables.forEach((d) => d.dispose()),
+    props: props.group,
+    dispose: () => {
+      disposables.forEach((d) => d.dispose());
+      props.dispose();
+    },
   };
 }
 

@@ -46,12 +46,14 @@ export default function MukenaScene() {
   const [pose, setPose] = useState<string | null>(null);
   const [loadingPose, setLoadingPose] = useState<string | null>(null);
   const [setId, setSetId] = useState<SetId>("butik");
-  const stateRef = useRef<{ config: Config | null; poses: PoseConfig | null; variant: string | null; pose: string | null; setId: SetId }>({
+  const [perabot, setPerabot] = useState(true);
+  const stateRef = useRef<{ config: Config | null; poses: PoseConfig | null; variant: string | null; pose: string | null; setId: SetId; perabot: boolean }>({
     config: null,
     poses: null,
     variant: null,
     pose: null,
     setId: "butik",
+    perabot: true,
   });
   const applyRef = useRef<(() => void) | null>(null);
 
@@ -76,9 +78,9 @@ export default function MukenaScene() {
 
   // Pilihan berubah: simpan, lalu terapkan ke adegan.
   useEffect(() => {
-    stateRef.current = { config, poses, variant, pose, setId };
+    stateRef.current = { config, poses, variant, pose, setId, perabot };
     applyRef.current?.();
-  }, [config, poses, variant, pose, setId]);
+  }, [config, poses, variant, pose, setId, perabot]);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -290,8 +292,9 @@ export default function MukenaScene() {
     };
 
     const apply = () => {
-      const { config: cfg, poses: pcfg, variant: vid, pose: pid, setId: sid } = stateRef.current;
+      const { config: cfg, poses: pcfg, variant: vid, pose: pid, setId: sid, perabot: pb } = stateRef.current;
       applyStage(sid);
+      if (stage) (stage as ReturnType<typeof buildSet>).props.visible = pb;
       const ps = pcfg?.poses.find((x) => x.id === pid);
       if (!cfg || !ps) return;
       if (!loaded.has(ps.id) && !loading.has(ps.id)) loadPose(ps);
@@ -403,6 +406,9 @@ export default function MukenaScene() {
                 {st.label}
               </button>
             ))}
+            <button type="button" aria-pressed={perabot} onClick={() => setPerabot((v) => !v)} className={chip(perabot)}>
+              Perabotan {perabot ? "aktif" : "mati"}
+            </button>
           </div>
           {config && (
             <div role="group" aria-label="Pilih warna dan motif kain" className="flex flex-wrap items-center justify-center gap-2">
