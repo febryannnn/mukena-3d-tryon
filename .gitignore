@@ -41,3 +41,10 @@ yarn-error.log*
 next-env.d.ts
 assets-src/*/scene.bin
 AGENTS.md
+# backup Blender, cache Python, salinan sumber manekin di akar proyek
+*.blend1
+__pycache__/
+/scene.bin
+/scene.gltf
+/mannequin.zip
+/license.txt

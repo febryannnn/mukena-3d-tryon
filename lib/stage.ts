@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { buildProps } from "./props";
+import { buildProps, cycloramaGeometry } from "./props";
 
 // Panggung ala photoshoot: latar (cyclorama / ruang), environment softbox, dan bahan kain.
 // Rujukan: rig fashion studio (key + fill + rim, latar disinari terpisah agar jadi gradasi),
@@ -139,31 +139,6 @@ function walnutTexture() {
       g.stroke();
     }
   });
-}
-
-// ---------- cyclorama: lantai melengkung ke dinding tanpa sambungan ----------
-function cycloramaGeometry(width: number, zFront: number, zBack: number, radius: number, wallH: number) {
-  const prof: [number, number][] = [[0, zFront], [0, zBack + radius]];
-  for (let i = 1; i <= 24; i++) {
-    const a = (i / 24) * (Math.PI / 2);
-    prof.push([radius - radius * Math.cos(a), zBack + radius - radius * Math.sin(a)]);
-  }
-  prof.push([wallH, zBack]);
-  const pos: number[] = [];
-  const idx: number[] = [];
-  const nx = 2;
-  prof.forEach(([y, z]) => {
-    for (let i = 0; i < nx; i++) pos.push(-width / 2 + (i / (nx - 1)) * width, y, z);
-  });
-  for (let j = 0; j < prof.length - 1; j++) {
-    const a = j * nx, b = a + 1, c = a + nx, d = c + 1;
-    idx.push(a, c, b, b, c, d);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
 }
 
 export type BuiltSet = { group: THREE.Group; props: THREE.Group; dispose: () => void };

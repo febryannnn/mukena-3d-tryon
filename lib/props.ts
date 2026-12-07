@@ -262,6 +262,119 @@ function displayTable(P: Props) {
   return g;
 }
 
+// ---------- cyclorama: lantai melengkung ke dinding tanpa sambungan (latar studio dan kertas backdrop) ----------
+export function cycloramaGeometry(width: number, zFront: number, zBack: number, radius: number, wallH: number) {
+  const prof: [number, number][] = [[0, zFront], [0, zBack + radius]];
+  for (let i = 1; i <= 24; i++) {
+    const a = (i / 24) * (Math.PI / 2);
+    prof.push([radius - radius * Math.cos(a), zBack + radius - radius * Math.sin(a)]);
+  }
+  prof.push([wallH, zBack]);
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const nx = 2;
+  prof.forEach(([y, z]) => {
+    for (let i = 0; i < nx; i++) pos.push(-width / 2 + (i / (nx - 1)) * width, y, z);
+  });
+  for (let j = 0; j < prof.length - 1; j++) {
+    const a = j * nx, b = a + 1, c = a + nx, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// ---------- kaki tiga + tiang (tripod kamera, stand lampu, stand backdrop) ----------
+function tripod(P: Props, h: number, spread: number, hub: number, m: THREE.Material) {
+  const g = new THREE.Group();
+  const up = new THREE.Vector3(0, 1, 0);
+  const top = new THREE.Vector3(0, hub, 0);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const foot = new THREE.Vector3(Math.cos(a) * spread, 0, Math.sin(a) * spread);
+    const d = top.clone().sub(foot);
+    const leg = P.mesh(new THREE.CylinderGeometry(0.012, 0.01, d.length(), 8), m, g);
+    leg.position.copy(foot).addScaledVector(d, 0.5);
+    leg.quaternion.setFromUnitVectors(up, d.normalize());
+  }
+  P.mesh(new THREE.CylinderGeometry(0.014, 0.016, h - hub + 0.05, 10), m, g).position.y = (h + hub - 0.05) / 2;
+  return g;
+}
+
+const standMetal = (P: Props) => P.mat(new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: 0.4, metalness: 0.6 }));
+
+// ---------- backdrop: gulungan kertas di dua stand, menjuntai melengkung ke lantai ----------
+function backdrop(P: Props) {
+  const g = new THREE.Group();
+  const metal = standMetal(P);
+  const W = 2.7, top = 2.6, zb = -1.7, rollR = 0.055;
+  const paper = P.mat(new THREE.MeshStandardMaterial({ color: 0xd8cfc2, roughness: 0.95, side: THREE.DoubleSide }));
+  P.mesh(cycloramaGeometry(W, 1.0, zb, 0.45, top), paper, g, false).position.y = 0.003; // sedikit di atas lantai
+  const roll = P.mesh(new THREE.CylinderGeometry(rollR, rollR, W + 0.06, 24), paper, g);
+  roll.rotation.z = Math.PI / 2;
+  roll.position.set(0, top, zb - rollR);
+  const bar = P.mesh(new THREE.CylinderGeometry(0.012, 0.012, W + 0.5, 10), metal, g);
+  bar.rotation.z = Math.PI / 2;
+  bar.position.set(0, top, zb - rollR);
+  for (const s of [-1, 1]) g.add(tripod(P, top + 0.04, 0.4, 0.4, metal).translateX(s * (W / 2 + 0.2)).translateZ(zb - rollR));
+  return g;
+}
+
+// ---------- softbox persegi di stand lampu, menghadap +z ----------
+function softbox(P: Props) {
+  const g = tripod(P, 1.95, 0.45, 0.38, standMetal(P));
+  const head = new THREE.Group();
+  head.position.y = 1.95;
+  head.rotation.x = 0.28; // menunduk ke arah model
+  g.add(head);
+  const black = P.mat(new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.8, side: THREE.DoubleSide }));
+  const shell = P.mesh(new THREE.CylinderGeometry(0.57, 0.12, 0.42, 4, 1, true), black, head, false); // limas terpancung, muka 0,8 x 0,8 m
+  shell.rotation.set(Math.PI / 2, Math.PI / 4, 0);
+  shell.position.z = 0.1;
+  const diffuser = P.mesh(
+    new THREE.PlaneGeometry(0.8, 0.8),
+    P.mat(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e6, emissiveIntensity: 1.3, roughness: 1 })),
+    head,
+    false,
+  );
+  diffuser.position.z = 0.312;
+  const lamp = P.mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.16, 20), black, head);
+  lamp.rotation.x = Math.PI / 2;
+  lamp.position.z = -0.18;
+  return g;
+}
+
+// ---------- kamera foto di tripod, lensa menghadap +z ----------
+function photoCamera(P: Props) {
+  const metal = standMetal(P);
+  const g = tripod(P, 1.3, 0.38, 0.85, metal);
+  P.mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 16), metal, g).position.y = 1.3; // kepala tripod
+  const body = new THREE.Group();
+  body.position.y = 1.365;
+  body.rotation.x = 0.12; // sedikit menunduk ke model
+  g.add(body);
+  const black = P.mat(new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.55 }));
+  const rubber = P.mat(new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.9 }));
+  P.mesh(new RoundedBoxGeometry(0.15, 0.1, 0.075, 3, 0.012), black, body);
+  P.mesh(new RoundedBoxGeometry(0.06, 0.04, 0.06, 3, 0.01), black, body).position.y = 0.06; // jendela bidik
+  P.mesh(new RoundedBoxGeometry(0.035, 0.09, 0.085, 3, 0.012), rubber, body).position.set(-0.06, 0, 0.012); // pegangan
+  const lens = P.mesh(new THREE.CylinderGeometry(0.038, 0.036, 0.1, 24), black, body);
+  lens.rotation.x = Math.PI / 2;
+  lens.position.z = 0.0875;
+  const ring = P.mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.03, 24), rubber, body);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.z = 0.08;
+  const glass = P.mesh(new THREE.CircleGeometry(0.03, 24), P.mat(new THREE.MeshStandardMaterial({ color: 0x0a0f1a, roughness: 0.05, metalness: 0.9 })), body, false);
+  glass.position.z = 0.138;
+  const screen = P.mesh(new THREE.PlaneGeometry(0.09, 0.06), P.mat(new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.2 })), body, false);
+  screen.position.z = -0.0385;
+  screen.rotation.y = Math.PI;
+  return g;
+}
+
 export type BuiltProps = { group: THREE.Group; dispose: () => void };
 
 /** R = setengah sisi ruang. butik = true: dekor tembok lengkap; false: hanya perabot lepas (latar studio). */
@@ -292,5 +405,11 @@ export function buildProps(R: number, butik: boolean): BuiltProps {
     prayerRug(P).position.set(-1.5, 0.006, 1.3);
     P.group.children[P.group.children.length - 1].rotation.z = 0.3;
   }
+  // peralatan photoshoot: backdrop di belakang model, softbox searah lampu key (kiri-depan), kamera di kanan-depan.
+  // Objek yang menghadap +z diputar ke model di (0, 0, 0): ry = atan2(-x, -z).
+  const aim = (x: number, z: number) => Math.atan2(-x, -z);
+  put(backdrop(P), 0, 0);
+  put(softbox(P), -1.85, 2.35, aim(-1.85, 2.35));
+  put(photoCamera(P), 1.5, 2.6, aim(1.5, 2.6));
   return { group: P.group, dispose: () => P.dispose() };
 }
