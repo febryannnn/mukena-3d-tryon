@@ -50,7 +50,7 @@ export default function TurnViewer({ variant }: { variant: string }) {
       renderer.setSize(w, h);
       camera.aspect = w / h;
       const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const dist = Math.max(1.95 / (2 * half), 1.0 / (2 * half * camera.aspect));
+      const dist = Math.max(1.95 / (2 * half), 1.3 / (2 * half * camera.aspect));
       camera.position.set(0, 1.0, dist);
       camera.lookAt(0, 0.9, 0);
       camera.updateProjectionMatrix();

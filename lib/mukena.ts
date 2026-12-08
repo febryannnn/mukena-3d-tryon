@@ -28,6 +28,36 @@ export function loadVariants() {
   return configPromise;
 }
 
+// Produk yang punya model sendiri pada model wanita ber-rig (scripts/build_mukena_human.py
+// dan build_mukena_pose.py), bukan kain di manekin.
+const OWN_MODEL: Record<string, string> = {
+  "batik-sogan": "wanita-batik",
+  "pita-abu": "wanita-pita",
+  "taupe-bunga": "wanita-taupe",
+  "rose-rumbai": "wanita-rose",
+  "pita-lavender": "wanita-lavender",
+};
+
+function loadOwnModel(name: string) {
+  return loadGLB(`/models/${name}.glb`).then((g) => {
+    g.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      // tepi bergelombang, alis, dan bulu mata: potong alfa supaya urutan gambarnya benar
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (m.transparent) {
+          m.transparent = false;
+          m.alphaTest = 0.5;
+          m.depthWrite = true;
+          m.needsUpdate = true;
+        }
+      }
+    });
+    return g;
+  });
+}
+
 export type Mukena = {
   group: THREE.Group;
   /** Pasang kain; selesai setelah semua gambar termuat. Panggilan terbaru yang menang. */
@@ -120,8 +150,30 @@ export async function loadMukena(opts: { anisotropy: number; pose?: string; onPr
     return bordirPromise;
   };
 
+  // wadah: manekin lama (`model`) dan model wanita bergantian tampil di dalamnya
+  const holder = new THREE.Group();
+  holder.add(model);
+  const own = new Map<string, Promise<THREE.Group>>();
+  const showOnly = (shown: THREE.Object3D) => holder.children.forEach((c) => (c.visible = c === shown));
+
   let latest = 0;
   const setVariant = async (id: string) => {
+    const name = OWN_MODEL[id];
+    if (name) {
+      const turn = ++latest;
+      let p = own.get(name);
+      if (!p) {
+        p = loadOwnModel(name).then((g) => {
+          g.visible = false;
+          holder.add(g);
+          return g;
+        });
+        own.set(name, p);
+      }
+      const g = await p;
+      if (turn === latest) showOnly(g);
+      return;
+    }
     const v = cfg.variants.find((x) => x.id === id) ?? cfg.variants[0];
     const turn = ++latest;
     const f = v.fabric;
@@ -135,6 +187,7 @@ export async function loadMukena(opts: { anisotropy: number; pose?: string; onPr
       v.bordir ? loadBordir() : null,
     ]);
     if (turn !== latest) return;
+    showOnly(model);
     for (const [mat, map] of [[kain, mapKain], [kainRok, mapRok]] as const) {
       mat.map = map;
       finishFabric(mat, v.rough, v.trim.color);
@@ -168,7 +221,7 @@ export async function loadMukena(opts: { anisotropy: number; pose?: string; onPr
   };
 
   return {
-    group: model,
+    group: holder,
     setVariant,
     dispose: () => {
       latest++;

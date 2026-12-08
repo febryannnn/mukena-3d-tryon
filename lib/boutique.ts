@@ -17,7 +17,7 @@ export type View = { pos: [number, number, number]; look: [number, number, numbe
 
 export const STATIONS = [
   { id: "salon", label: "The Salon", kicker: "01 — The Salon", title: "Every piece tells a story.", body: "Tap a marker to take a closer look.", view: { pos: [0.2, 1.65, 9.0], look: [0, 1.3, -1.5] } },
-  { id: "renda", label: "Lace & Print", kicker: "02 — Lace & Print", title: "Made to be seen up close.", body: "Eyelet embroidery and a scattered ribbon print.", view: { pos: [-1.1, 1.55, 3.1], look: [-4.4, 1.2, -1.2] } },
+  { id: "renda", label: "Lace & Print", kicker: "02 — Lace & Print", title: "Made to be seen up close.", body: "Tulle lace and a scattered ribbon print.", view: { pos: [-1.1, 1.55, 3.1], look: [-4.4, 1.2, -1.2] } },
   { id: "polos", label: "Solids", kicker: "03 — Solids", title: "Quiet colour, every day.", body: "Maroon and navy, finished with ivory lace.", view: { pos: [1.1, 1.55, 3.1], look: [4.4, 1.2, -1.2] } },
   { id: "duduk", label: "The Lounge", kicker: "04 — The Lounge", title: "Take a seat. Take your time.", body: "Settle in beneath the crystal chandelier.", view: { pos: [-0.6, 1.7, 2.0], look: [4.6, 1.85, 6.6] } },
   { id: "taman", label: "The Garden", kicker: "05 — The Garden", title: "A window onto the mosque.", body: "See it by day, at sunset or after dark.", view: { pos: [0, 1.6, -4.4], look: [0, 3.2, -40] } },
@@ -25,11 +25,11 @@ export const STATIONS = [
 export type StationId = (typeof STATIONS)[number]["id"];
 
 // manekin: produk, posisi lantai, tinggi alas
-export const FIGURE_IDS: readonly string[] = ["renda-sage", "bordir-khaki", "pita-abu", "maroon", "navy"];
+export const FIGURE_IDS: readonly string[] = ["batik-sogan", "renda-sage", "pita-abu", "maroon", "navy"];
 
 const FIGURES = [
-  { id: "renda-sage", x: 0, z: -0.6, base: 0.34 },
-  { id: "bordir-khaki", x: -4.3, z: -2.6, base: 0.12 },
+  { id: "batik-sogan", x: 0, z: -0.6, base: 0.34 },
+  { id: "renda-sage", x: -4.3, z: -2.6, base: 0.12 },
   { id: "pita-abu", x: -4.3, z: 0.9, base: 0.12 },
   { id: "maroon", x: 4.3, z: -2.6, base: 0.12 },
   { id: "navy", x: 4.3, z: 0.9, base: 0.12 },

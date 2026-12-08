@@ -12,7 +12,7 @@ export default function SiteFooter() {
       <div className="site-foot__top">
         <div>
           <img src="/brand/nayyara-logo-clear.png" alt="Nayyara, Simplicity Choice" width={120} height={62} />
-          <p className="site-foot__lede">Two-piece mukena in eleven colours and prints. Shown in a virtual boutique, sold through {SITE.shop} on Shopee.</p>
+          <p className="site-foot__lede">Two-piece mukena in fifteen colours and prints. Shown in a virtual boutique, sold through {SITE.shop} on Shopee.</p>
         </div>
         <nav aria-label="Footer">
           <p className="kicker">Explore</p>

@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Nayyara · The Virtual Boutique", template: "%s · Nayyara" },
   description: "Step into the Nayyara virtual boutique: see our two-piece mukena in 3D, try every colour, then ask about stock and price.",
-  openGraph: { title: "Nayyara · The Virtual Boutique", description: "Eleven mukena colours and prints, shown in a 3D boutique.", type: "website", images: ["/stills/renda-sage-wajah.webp"] },
+  openGraph: { title: "Nayyara · The Virtual Boutique", description: "Fifteen mukena colours and prints, shown in a 3D boutique.", type: "website", images: ["/stills/renda-sage-wajah.webp"] },
   twitter: { card: "summary_large_image" },
   icons: { icon: "/brand/nayyara-logo-clear.png" },
 };

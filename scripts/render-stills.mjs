@@ -15,7 +15,7 @@ if (!existsSync(chrome)) throw new Error("Chrome tidak ditemukan; set variabel C
 
 const variants = JSON.parse(readFileSync(join(root, "public/textures/variants.json"), "utf8")).variants.map((v) => v.id);
 const shots = [
-  ...variants.map((v) => [v, "penuh"]),
+  ...[...variants, "batik-sogan", "taupe-bunga", "rose-rumbai", "pita-lavender"].map((v) => [v, "penuh"]),
   ["renda-sage", "wajah"],
   ["bordir-khaki", "renda"],
   ["pita-abu", "kain"],

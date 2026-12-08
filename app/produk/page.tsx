@@ -3,14 +3,14 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import ProductGrid from "@/components/ProductGrid";
 
-export const metadata: Metadata = { title: "Collection", description: "Eleven Nayyara mukena: lace and embroidery, prints and solids." };
+export const metadata: Metadata = { title: "Collection", description: "Fifteen Nayyara mukena: lace and embroidery, prints and solids." };
 
 export default function ProductsPage() {
   return (
     <div className="page">
       <header className="page-head">
         <p className="kicker">Collection № 01</p>
-        <h1>Eleven pieces, one quiet simplicity.</h1>
+        <h1>Fifteen pieces, one quiet simplicity.</h1>
         <p className="page-head__lede">A knee-length telekung and full-length skirt. Open one to turn it in 3D, or mark several and ask about them together.</p>
       </header>
       <ProductGrid />

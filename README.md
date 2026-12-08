@@ -34,6 +34,32 @@ lalu mulai ulang server produksi supaya berkas barunya terbaca.
 - `lib/site.ts`: **kontak toko, masih kosong** (WhatsApp, email, Instagram, tautan Shopee, alamat)
 - Halaman sebelum jadi katalog: `generated-assets/experiments/before_catalog/`
 
+## Mukena pada model wanita (lengan bisa dipose)
+
+`public/models/wanita-batik.glb` ("Sogan Batik") dan `wanita-pita.glb` ("Grey Ribbon") memakai tubuh wanita ber-rig dari
+MakeHuman/MPFB2 (hasil model CC0), bukan manekin lama. Telekung dijahit dari pola datar lalu dijatuhkan dengan simulasi
+kain Blender; motifnya dibuat prosedural meniru foto rujukan. `base_mukena.glb` tidak dipakai maupun diubah.
+
+Membuat ulang (perlu add-on MPFB2 dan `makehuman_system_assets_cc0.zip` di `generated-assets/makehuman/`):
+
+```bash
+python3 scripts/mukena_textures.py
+```
+
+```bash
+BLENDER_USER_RESOURCES="$PWD/generated-assets/makehuman/blender_user" /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_mukena_human.py -- batik pita
+```
+
+Pose lengan diatur di `POSES` pada `scripts/build_mukena_human.py`.
+
+Tiga pose tambahan (`wanita-taupe.glb`, `wanita-rose.glb`, `wanita-lavender.glb`):
+
+```bash
+python3 scripts/mukena_textures_pose.py
+BLENDER_USER_RESOURCES="$PWD/generated-assets/makehuman/blender_user" \
+  /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/build_mukena_pose.py -- taupe rose lavender
+```
+
 ## Status
 
 - [x] Minggu 1: scene dasar, kamera, OrbitControls, pencahayaan dan bayangan dasar, model placeholder
