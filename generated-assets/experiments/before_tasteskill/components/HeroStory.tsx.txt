@@ -1,0 +1,208 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+import { createStudio, loadMukena, type Mukena } from "@/lib/mukena";
+import { PRODUCTS } from "@/lib/products";
+
+// Hero bercerita: satu mukena 3D, kamera bergerak mengikuti scroll melewati empat "bab".
+type Shot = { pos: [number, number, number]; look: [number, number, number]; turn: number };
+const SHOTS: Shot[] = [
+  { pos: [0, 1.15, 4.7], look: [0, 0.88, 0], turn: -0.35 }, // seluruh badan
+  { pos: [0, 1.6, 1.55], look: [0, 1.5, 0], turn: 0.5 }, // wajah dan kerudung
+  { pos: [0, 0.8, 1.9], look: [0, 0.62, 0], turn: -0.45 }, // renda di hem
+  { pos: [0, 1.2, 4.5], look: [0, 0.88, 0], turn: Math.PI * 2 - 0.3 }, // berputar penuh
+];
+
+const CHAPTERS = [
+  { title: "Anggun dalam kesederhanaan", body: "Mukena dua potong dari Nayyara. Gulir untuk melihatnya dari dekat, dalam 3D." },
+  { title: "Kerudung yang membingkai wajah", body: "Telekung menyatu dari puncak kepala sampai lutut, rapat di dagu dan jatuh lembut di pundak." },
+  { title: "Detail di tepi kain", body: "Renda dan bordir mengikuti lengkung hem, dari jalur tengah depan sampai ujung rok." },
+  { title: "Pilih warnanya", body: "Ganti kain dan lihat langsung bagaimana ia jatuh dari segala sisi." },
+];
+
+const ease = (t: number) => t * t * (3 - 2 * t);
+
+export default function HeroStory() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const mountRef = useRef<HTMLDivElement>(null);
+  const mukenaRef = useRef<Mukena | null>(null);
+  const [chapter, setChapter] = useState(0);
+  const [progress, setProgress] = useState(0); // unduhan model 0..1
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [variant, setVariant] = useState("renda-sage");
+  const variantRef = useRef(variant);
+
+  useEffect(() => {
+    variantRef.current = variant;
+    void mukenaRef.current?.setVariant(variant);
+  }, [variant]);
+
+  useEffect(() => {
+    const mount = mountRef.current;
+    const section = sectionRef.current;
+    if (!mount || !section) return;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch (err) {
+      console.warn("[hero] WebGL tidak tersedia", err);
+      queueMicrotask(() => setStatus("failed"));
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    mount.appendChild(renderer.domElement);
+    const studio = createStudio(renderer);
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let disposed = false;
+    loadMukena({ anisotropy: renderer.capabilities.getMaxAnisotropy(), onProgress: (r) => !disposed && setProgress(r) })
+      .then(async (m) => {
+        await m.setVariant(variantRef.current);
+        if (disposed) return m.dispose();
+        mukenaRef.current = m;
+        studio.scene.add(m.group);
+        setStatus("ready");
+      })
+      .catch((err) => {
+        console.warn("[hero] model gagal dimuat", err);
+        if (!disposed) setStatus("failed");
+      });
+
+    let wide = true;
+    const resize = () => {
+      const { clientWidth: w, clientHeight: h } = mount;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      wide = w >= 900;
+      // geser bingkai: di layar lebar model di kanan (teks di kiri), di ponsel model di atas
+      camera.setViewOffset(w, h, wide ? -w * 0.2 : 0, wide ? 0 : h * 0.13, w, h);
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(mount);
+
+    let target = 0;
+    let current = 0;
+    let shown = 0;
+    const onScroll = () => {
+      const r = section.getBoundingClientRect();
+      const span = r.height - mount.clientHeight;
+      target = THREE.MathUtils.clamp((72 - r.top) / Math.max(span, 1), 0, 1) * (SHOTS.length - 1);
+      const c = Math.round(target);
+      if (c !== shown) {
+        shown = c;
+        setChapter(c);
+      }
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    let pointer = 0;
+    const onPointer = (e: PointerEvent) => (pointer = (e.clientX / window.innerWidth - 0.5) * 0.35);
+    window.addEventListener("pointermove", onPointer, { passive: true });
+
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const timer = new THREE.Timer();
+    let sway = 0;
+    const frame = () => {
+      timer.update();
+      const dt = Math.min(timer.getDelta(), 0.05);
+      current = reduced ? target : current + (target - current) * (1 - Math.exp(-dt * 5));
+      const i = Math.min(Math.floor(current), SHOTS.length - 2);
+      const t = ease(current - i);
+      const s0 = SHOTS[i];
+      const s1 = SHOTS[i + 1];
+      const far = wide ? 1 : 1.18;
+      a.fromArray(s0.pos).lerp(b.fromArray(s1.pos), t);
+      const look = new THREE.Vector3().fromArray(s0.look).lerp(b.fromArray(s1.look), t);
+      camera.position.copy(a.sub(look).multiplyScalar(far).add(look));
+      camera.lookAt(look);
+      sway += dt;
+      if (mukenaRef.current) {
+        mukenaRef.current.group.rotation.y = THREE.MathUtils.lerp(s0.turn, s1.turn, t) + (reduced ? 0 : pointer + Math.sin(sway * 0.5) * 0.06);
+      }
+      renderer.render(studio.scene, camera);
+    };
+    // hanya menggambar saat hero terlihat
+    const io = new IntersectionObserver(([e]) => renderer.setAnimationLoop(e.isIntersecting ? frame : null));
+    io.observe(mount);
+
+    return () => {
+      disposed = true;
+      io.disconnect();
+      ro.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onPointer);
+      renderer.setAnimationLoop(null);
+      mukenaRef.current?.dispose();
+      mukenaRef.current = null;
+      studio.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, []);
+
+  return (
+    <section ref={sectionRef} aria-label="Sorotan koleksi" className="relative h-[420svh]">
+      <div className="sticky top-[72px] h-[calc(100svh-72px)] overflow-hidden bg-[radial-gradient(ellipse_at_68%_42%,#fdfaf6_0%,#efe6da_55%,#e2d5c4_100%)]">
+        <p aria-hidden className="pointer-events-none absolute inset-x-0 top-[6%] select-none text-center font-display text-[22vw] leading-none tracking-[0.04em] text-brand/10">
+          NAYYARA
+        </p>
+        <div ref={mountRef} className="absolute inset-0" />
+
+        <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-7xl items-end px-4 pb-10 sm:px-8 min-[900px]:items-center min-[900px]:pb-0">
+          <div key={chapter} className="rise pointer-events-auto w-full max-w-md rounded-2xl bg-cream/85 p-5 backdrop-blur min-[900px]:bg-transparent min-[900px]:p-0 min-[900px]:backdrop-blur-none">
+            <p className="mb-3 text-xs uppercase tracking-[0.3em] text-brand">Simplicity Choice</p>
+            {chapter === 0 ? (
+              <h1 className="font-display text-4xl leading-[1.05] sm:text-6xl">{CHAPTERS[0].title}</h1>
+            ) : (
+              <h2 className="font-display text-4xl leading-[1.05] sm:text-5xl">{CHAPTERS[chapter].title}</h2>
+            )}
+            <p className="mt-4 max-w-sm text-muted">{CHAPTERS[chapter].body}</p>
+            {chapter === 3 && (
+              <div className="mt-5 flex flex-wrap gap-3" role="group" aria-label="Pilih warna">
+                {PRODUCTS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    title={p.name}
+                    aria-label={p.name}
+                    aria-pressed={variant === p.id}
+                    onClick={() => setVariant(p.id)}
+                    className={`h-8 w-8 rounded-full border transition ${variant === p.id ? "scale-110 border-ink ring-2 ring-ink ring-offset-2 ring-offset-cream" : "border-black/10 hover:scale-110"}`}
+                    style={{ background: p.swatch }}
+                  />
+                ))}
+              </div>
+            )}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href={chapter === 3 ? `/produk/${variant}` : "/produk"} className="rounded-full bg-ink px-6 py-3 text-sm text-cream transition hover:bg-brand">
+                {chapter === 3 ? "Buka tampilan 3D" : "Lihat koleksi"}
+              </Link>
+              <Link href="/kontak" className="rounded-full border border-ink/30 px-6 py-3 text-sm transition hover:border-ink">
+                Hubungi kami
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        <ol aria-hidden className="absolute right-4 top-1/2 hidden -translate-y-1/2 flex-col gap-3 sm:flex">
+          {CHAPTERS.map((c, i) => (
+            <li key={c.title} className={`w-1 rounded-full transition-all duration-500 ${i === chapter ? "h-8 bg-brand" : "h-3 bg-ink/20"}`} />
+          ))}
+        </ol>
+
+        {status !== "ready" && (
+          <p role="status" className="absolute right-4 top-4 rounded-full bg-cream/90 px-4 py-2 text-xs text-muted">
+            {status === "failed" ? "Tampilan 3D tidak bisa dimuat di perangkat ini." : `Memuat model 3D ${progress > 0 ? Math.round(progress * 100) + "%" : "…"}`}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "public/**", // kit tasteskill: kode pihak ketiga
+    ".agents/**",
+    ".claude/**",
+    ".taste-skill/**",
+    "generated-assets/**",
   ]),
 ]);
 

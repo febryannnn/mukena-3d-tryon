@@ -1,9 +1,10 @@
 import * as THREE from "three";
+import { envModel } from "./envAssets";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-// Perabotan dan hiasan untuk photoshoot, semuanya dibuat dari bentuk dasar (tanpa model unduhan):
-// bunga organza raksasa (seperti dekor foto butik), bangku bouclé, sajadah, tanaman zaitun, meja kecil + vas
-// pampas, cermin lengkung, dan meja display dengan tumpukan mukena terlipat.
+// Perabotan dan hiasan untuk photoshoot. Dibuat dari bentuk dasar: bunga organza raksasa, bangku bouclé, sajadah,
+// cermin lengkung, meja display dengan tumpukan mukena terlipat, dan peralatan foto. Model asli Poly Haven (CC0):
+// tanaman pot, meja kecil, vas, cermin ukir, rak, bingkai, ottoman, lentera (addRealProps di bawah).
 // Semua koordinat dalam meter; model berdiri di (0, 0, 0).
 
 type Track = { dispose: () => void };
@@ -153,8 +154,8 @@ function prayerRug(P: Props) {
   return rug;
 }
 
-// ---------- tanaman zaitun dalam pot ----------
-function olivePlant(P: Props, h: number, seed: number) {
+// ---------- tanaman zaitun dalam pot (cadangan; kini diganti tanaman Poly Haven) ----------
+export function olivePlant(P: Props, h: number, seed: number) {
   const g = new THREE.Group();
   const r = rng(seed);
   const pot = new THREE.LatheGeometry(
@@ -187,7 +188,7 @@ function olivePlant(P: Props, h: number, seed: number) {
 }
 
 // ---------- meja kecil + vas pampas ----------
-function sideTable(P: Props) {
+export function sideTable(P: Props) {
   const g = new THREE.Group();
   const wood = P.mat(new THREE.MeshStandardMaterial({ color: 0x4b3020, roughness: 0.45 }));
   P.mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 40), wood, g).position.y = 0.55;
@@ -390,18 +391,13 @@ export function buildProps(R: number, butik: boolean): BuiltProps {
     // bunga organza raksasa di tembok belakang, kanan panel kayu (seperti dekor foto butik)
     const flowers: [number, number, number, number, number][] = [[3.95, 2.55, 0.62, 0xf1cabf, 1], [3.3, 1.55, 0.42, 0xe9b9b0, 2], [4.5, 1.7, 0.36, 0xf4d5c9, 3]];
     flowers.forEach(([x, y, r, c, sd]) => put(organzaFlower(P, r, c, sd), x, -R + 0.08, 0, y));
-    put(olivePlant(P, 1.35, 3), 4.05, -R + 0.7);
     put(archMirror(P), -3.1, -R + 0.22, 0.0, 0).rotation.x = -0.1;
     put(displayTable(P), -R + 0.55, -2.2, Math.PI / 2);
     put(bench(P), R - 0.5, 2.3, -Math.PI / 2);
-    put(sideTable(P), R - 0.5, 0.9);
-    put(olivePlant(P, 1.1, 8), -R + 0.7, 3.8);
     prayerRug(P).position.set(-1.7, 0.006, 1.0);
     P.group.children[P.group.children.length - 1].rotation.z = 0.35;
   } else {
     put(bench(P), -2.9, -0.9, Math.PI / 2);
-    put(olivePlant(P, 1.4, 3), 2.9, -1.7);
-    put(sideTable(P), 2.5, 0.4);
     prayerRug(P).position.set(-1.5, 0.006, 1.3);
     P.group.children[P.group.children.length - 1].rotation.z = 0.3;
   }
@@ -411,5 +407,50 @@ export function buildProps(R: number, butik: boolean): BuiltProps {
   put(backdrop(P), 0, 0);
   put(softbox(P), -1.85, 2.35, aim(-1.85, 2.35));
   put(photoCamera(P), 1.5, 2.6, aim(1.5, 2.6));
+  void addRealProps(P.group, R, butik).catch((err) => console.warn("[perabot] aset gagal dimuat", err));
   return { group: P.group, dispose: () => P.dispose() };
+}
+
+// ---------- perabot asli dari Poly Haven (CC0), lihat lib/envAssets.ts ----------
+type Spot = { name: string; x: number; z: number; ry?: number; y?: number; scale?: number; on?: string };
+
+const BUTIK: Spot[] = [
+  { name: "potted_plant_02", x: 4.05, z: -4.1, scale: 1.6 },
+  { name: "potted_plant_02", x: -4.1, z: 3.8, ry: 1.3, scale: 1.4 },
+  { name: "side_table_01", x: 4.3, z: 0.9, ry: -Math.PI / 2 },
+  { name: "antique_ceramic_vase_01", x: 4.3, z: 0.75, on: "side_table_01", scale: 0.8 },
+  { name: "brass_vase_03", x: 4.3, z: 1.12, on: "side_table_01", scale: 1.1 },
+  { name: "ornate_mirror_01", x: 4.77, z: -1.3, y: 1.0, ry: -Math.PI / 2, scale: 1.5 },
+  { name: "wooden_display_shelves_01", x: -4.55, z: 1.0 },
+  { name: "fancy_picture_frame_01", x: -4.78, z: 1.0, y: 2.15, ry: Math.PI / 2, scale: 1.3 },
+  { name: "antique_ceramic_vase_01", x: -4.35, z: 2.25, scale: 1.7 },
+  { name: "ceramic_vase_01", x: -4.4, z: -0.15, scale: 1.6 },
+  { name: "Ottoman_01", x: -2.7, z: 2.2, ry: 0.5 },
+  { name: "Lantern_01", x: -3.6, z: -1.2, scale: 1.8 },
+  { name: "Lantern_01", x: -3.7, z: -3.3, ry: 0.7, scale: 1.5 },
+  { name: "potted_plant_04", x: 2.2, z: -4.4, scale: 1.4 },
+];
+
+const STUDIO: Spot[] = [
+  { name: "potted_plant_02", x: 2.9, z: -1.7, scale: 1.6 },
+  { name: "side_table_01", x: 2.5, z: 0.4, ry: -0.5 },
+  { name: "antique_ceramic_vase_01", x: 2.45, z: 0.3, on: "side_table_01", scale: 0.75 },
+  { name: "potted_plant_04", x: 2.62, z: 0.6, on: "side_table_01" },
+  { name: "ceramic_vase_01", x: -2.7, z: -2.1, scale: 1.7 },
+  { name: "Ottoman_01", x: -2.2, z: 1.9, ry: 0.6 },
+  { name: "Lantern_01", x: 1.9, z: 1.7, scale: 1.6 },
+];
+
+async function addRealProps(group: THREE.Group, R: number, butik: boolean) {
+  const spots = butik ? BUTIK : STUDIO;
+  const tops = new Map<string, number>(); // tinggi permukaan atas perabot, untuk menaruh benda di atasnya
+  const models = await Promise.all(spots.map((s) => envModel(s.name)));
+  spots.forEach((s, i) => {
+    const o = models[i];
+    o.scale.setScalar(s.scale ?? 1);
+    o.rotation.y = s.ry ?? 0;
+    o.position.set(s.x * (R / 4.8), s.y ?? (s.on ? (tops.get(s.on) ?? 0) : 0), s.z * (R / 4.8));
+    group.add(o);
+    if (!s.on) tops.set(s.name, new THREE.Box3().setFromObject(o).max.y);
+  });
 }

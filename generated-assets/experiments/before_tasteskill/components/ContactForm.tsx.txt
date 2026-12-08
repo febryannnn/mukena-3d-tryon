@@ -1,0 +1,67 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { PRODUCTS } from "@/lib/products";
+import { SITE } from "@/lib/site";
+
+const field = "w-full rounded-xl border border-line bg-white/70 px-4 py-3 text-sm outline-none transition focus:border-brand";
+
+export default function ContactForm({ product }: { product: string }) {
+  const [nama, setNama] = useState("");
+  const [produk, setProduk] = useState(product);
+  const [pesan, setPesan] = useState("");
+  const [draft, setDraft] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const nm = PRODUCTS.find((p) => p.id === produk)?.name;
+    const text = `Halo ${SITE.name}, saya ${nama}.${nm ? ` Saya tertarik dengan mukena ${nm}.` : ""}\n\n${pesan}`;
+    if (SITE.whatsapp) window.open(`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    else if (SITE.email) window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent("Pertanyaan mukena")}&body=${encodeURIComponent(text)}`;
+    else {
+      setDraft(text);
+      setCopied(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <label className="block text-sm">
+        <span className="mb-1.5 block text-muted">Nama</span>
+        <input required value={nama} onChange={(e) => setNama(e.target.value)} autoComplete="name" className={field} />
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1.5 block text-muted">Produk yang ditanyakan</span>
+        <select value={produk} onChange={(e) => setProduk(e.target.value)} className={field}>
+          <option value="">Pertanyaan umum</option>
+          {PRODUCTS.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1.5 block text-muted">Pesan</span>
+        <textarea required rows={5} value={pesan} onChange={(e) => setPesan(e.target.value)} className={field} placeholder="Misalnya: apakah warna ini tersedia?" />
+      </label>
+      <button type="submit" className="rounded-full bg-ink px-8 py-3.5 text-sm text-cream transition hover:bg-brand">
+        {SITE.whatsapp ? "Kirim lewat WhatsApp" : SITE.email ? "Kirim lewat email" : "Susun pesan"}
+      </button>
+      {draft && (
+        <div role="status" className="rounded-xl border border-brand/40 bg-white/70 p-4 text-sm">
+          <p className="text-muted">Nomor dan email toko belum diisi, jadi pesan belum terkirim. Salin pesan ini lalu kirim lewat chat Shopee {SITE.shop}.</p>
+          <pre className="mt-3 whitespace-pre-wrap font-sans">{draft}</pre>
+          <button
+            type="button"
+            onClick={() => navigator.clipboard.writeText(draft).then(() => setCopied(true), () => setCopied(false))}
+            className="mt-3 rounded-full border border-ink/30 px-4 py-1.5 text-xs hover:border-ink"
+          >
+            {copied ? "Tersalin" : "Salin pesan"}
+          </button>
+        </div>
+      )}
+    </form>
+  );
+}

@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { Cormorant_Garamond, Jost } from "next/font/google";
+import SiteFooter from "@/components/SiteFooter";
+import SiteHeader from "@/components/SiteHeader";
+import "./globals.css";
+
+const cormorant = Cormorant_Garamond({ variable: "--font-cormorant", subsets: ["latin"], weight: ["500", "600"] });
+const jost = Jost({ variable: "--font-jost", subsets: ["latin"] });
+
+export const metadata: Metadata = {
+  title: { default: "Nayyara — Mukena", template: "%s — Nayyara" },
+  description: "Katalog mukena Nayyara dengan tampilan 3D interaktif.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="id" className={`${cormorant.variable} ${jost.variable} antialiased`}>
+      <body className="flex min-h-screen flex-col">
+        <SiteHeader />
+        <main className="flex-1">{children}</main>
+        <SiteFooter />
+      </body>
+    </html>
+  );
+}

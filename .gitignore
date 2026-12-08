@@ -48,3 +48,7 @@ __pycache__/
 /scene.gltf
 /mannequin.zip
 /license.txt
+.taste-skill/
+
+# unduhan asli Poly Haven (besar; diringankan ke public/models/env)
+generated-assets/polyhaven/raw/

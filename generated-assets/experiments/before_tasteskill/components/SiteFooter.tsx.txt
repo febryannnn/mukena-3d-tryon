@@ -1,0 +1,17 @@
+import { SITE } from "@/lib/site";
+
+export default function SiteFooter() {
+  return (
+    <footer className="border-t border-line bg-sand">
+      <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-8 text-sm text-muted sm:px-8">
+        <p className="font-display text-2xl text-ink">
+          {SITE.name} <span className="text-brand">· {SITE.tagline}</span>
+        </p>
+        <p>Tampilan 3D adalah ilustrasi; warna dan jatuh kain asli bisa sedikit berbeda.</p>
+        <p className="text-xs">
+          Mannequin: &quot;Mannequin&quot; oleh Bui Hi (sketchfab.com/BuiHi), lisensi CC-BY-4.0, dimodifikasi. Final Project Grafika Komputer.
+        </p>
+      </div>
+    </footer>
+  );
+}

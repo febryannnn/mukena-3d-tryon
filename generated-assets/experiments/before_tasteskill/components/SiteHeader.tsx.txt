@@ -1,0 +1,39 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const NAV = [
+  { href: "/", label: "Home" },
+  { href: "/produk", label: "Produk" },
+  { href: "/kontak", label: "Contact Us" },
+];
+
+export default function SiteHeader() {
+  const path = usePathname();
+  return (
+    <header className="sticky top-0 z-30 h-[72px] border-b border-line bg-cream/90 backdrop-blur">
+      <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
+        <Link href="/" aria-label="Nayyara, ke beranda" className="shrink-0">
+          <Image src="/brand/nayyara-logo-clear.png" alt="Nayyara, Simplicity Choice" width={104} height={54} priority />
+        </Link>
+        <nav aria-label="Utama" className="flex gap-5 text-[15px] sm:gap-9">
+          {NAV.map((n) => {
+            const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={active ? "page" : undefined}
+                className={`whitespace-nowrap border-b py-1 transition-colors ${active ? "border-brand text-ink" : "border-transparent text-muted hover:text-ink"}`}
+              >
+                {n.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,63 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { PRODUCTS, SERIES } from "@/lib/products";
+import { subscribeThumbnails } from "@/lib/thumbnails";
+
+export default function ProductGrid({ ids, filter = false }: { ids?: string[]; filter?: boolean }) {
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const [series, setSeries] = useState<(typeof SERIES)[number]>("Semua");
+
+  useEffect(() => subscribeThumbnails((id, url) => setThumbs((t) => ({ ...t, [id]: url }))), []);
+
+  const list = PRODUCTS.filter((p) => (ids ? ids.includes(p.id) : series === "Semua" || p.series === series));
+
+  return (
+    <>
+      {filter && (
+        <div role="group" aria-label="Saring koleksi" className="mb-8 flex flex-wrap gap-2">
+          {SERIES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={series === s}
+              onClick={() => setSeries(s)}
+              className={`rounded-full border px-5 py-2 text-sm transition ${series === s ? "border-ink bg-ink text-cream" : "border-line text-muted hover:border-ink hover:text-ink"}`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+        {list.map((p) => (
+          <li key={p.id} className="min-w-0">
+            <Link href={`/produk/${p.id}`} className="group block">
+              <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_50%_35%,#fbf7f2,#e6dacb)]">
+                {thumbs[p.id] ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- gambar data URL hasil render 3D
+                  <img src={thumbs[p.id]} alt={`Mukena ${p.name}`} className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.07]" />
+                ) : (
+                  <div className="absolute inset-0 animate-pulse bg-sand" aria-label="Menyiapkan gambar" />
+                )}
+                <span className="absolute bottom-3 left-3 rounded-full bg-cream/90 px-3 py-1 text-[11px] text-muted opacity-0 transition group-hover:opacity-100">
+                  Lihat 3D
+                </span>
+              </div>
+              <div className="mt-3 flex items-start gap-2">
+                <span aria-hidden className="mt-1.5 h-3 w-3 shrink-0 rounded-full border border-black/10" style={{ background: p.swatch }} />
+                <div className="min-w-0">
+                  <h3 className="font-display text-2xl leading-tight">{p.name}</h3>
+                  <p className="text-sm text-muted">
+                    {p.series} · {p.finish}
+                  </p>
+                </div>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

@@ -1,0 +1,96 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import MukenaScene from "@/components/MukenaScene";
+import { findProduct, PRODUCTS } from "@/lib/products";
+import { SETS, type SetId } from "@/lib/stage";
+
+export default function ProductDetail({ id }: { id: string }) {
+  const [current, setCurrent] = useState(id);
+  const [setId, setSetId] = useState<SetId>("butik");
+  const [perabot, setPerabot] = useState(true);
+  const product = findProduct(current) ?? PRODUCTS[0];
+
+  const choose = (next: string) => {
+    setCurrent(next);
+    window.history.replaceState(null, "", `/produk/${next}`); // alamat ikut berganti tanpa memuat ulang 3D
+  };
+  const chip = (on: boolean) =>
+    `flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${on ? "border-ink bg-cream text-ink" : "border-transparent bg-cream/90 text-ink/70 hover:text-ink"}`;
+
+  return (
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="relative h-[68svh] lg:sticky lg:top-[72px] lg:h-[calc(100svh-72px)]">
+        <MukenaScene variant={current} setId={setId} perabot={perabot} />
+        <div className="absolute inset-x-0 bottom-3 flex flex-wrap justify-center gap-2 px-3" role="group" aria-label="Latar foto">
+          {SETS.map((s) => (
+            <button key={s.id} type="button" aria-pressed={setId === s.id} onClick={() => setSetId(s.id)} className={chip(setId === s.id)}>
+              <span aria-hidden className="h-3.5 w-3.5 rounded-full" style={{ background: s.swatch }} />
+              {s.label}
+            </button>
+          ))}
+          <button type="button" aria-pressed={perabot} onClick={() => setPerabot((v) => !v)} className={chip(perabot)}>
+            Perabotan {perabot ? "aktif" : "mati"}
+          </button>
+        </div>
+      </div>
+
+      <aside className="px-5 py-8 sm:px-8">
+        <Link href="/produk" className="text-sm text-muted hover:text-ink">
+          ← Semua produk
+        </Link>
+        <div key={product.id} className="rise">
+          <p className="mt-6 text-xs uppercase tracking-[0.3em] text-brand">{product.series}</p>
+          <h1 className="mt-2 font-display text-5xl leading-none">{product.name}</h1>
+          <p className="mt-4 text-muted">{product.tagline}</p>
+        </div>
+
+        <h2 className="mt-8 text-sm">Warna dan motif</h2>
+        <div className="mt-3 flex flex-wrap gap-3" role="group" aria-label="Warna dan motif">
+          {PRODUCTS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              title={p.name}
+              aria-label={p.name}
+              aria-pressed={p.id === current}
+              onClick={() => choose(p.id)}
+              className={`h-9 w-9 rounded-full border transition ${p.id === current ? "border-ink ring-2 ring-ink ring-offset-2 ring-offset-cream" : "border-black/10 hover:scale-110"}`}
+              style={{ background: p.swatch }}
+            />
+          ))}
+        </div>
+
+        <dl className="mt-8 divide-y divide-line border-y border-line text-sm">
+          <div className="flex justify-between gap-4 py-3">
+            <dt className="text-muted">Tampilan kain</dt>
+            <dd>{product.finish}</dd>
+          </div>
+          <div className="flex justify-between gap-4 py-3">
+            <dt className="text-muted">Isi</dt>
+            <dd className="text-right">Telekung dan rok</dd>
+          </div>
+          <div className="flex justify-between gap-4 py-3">
+            <dt className="text-muted">Harga</dt>
+            <dd className="text-right">Tanyakan lewat Contact Us</dd>
+          </div>
+        </dl>
+
+        <ul className="mt-6 space-y-2 text-sm">
+          {product.details.map((d) => (
+            <li key={d} className="flex gap-3">
+              <span aria-hidden className="mt-2 h-px w-4 shrink-0 bg-brand" />
+              {d}
+            </li>
+          ))}
+        </ul>
+
+        <Link href={`/kontak?produk=${product.id}`} className="mt-8 block rounded-full bg-ink px-6 py-3.5 text-center text-sm text-cream transition hover:bg-brand">
+          Tanyakan produk ini
+        </Link>
+        <p className="mt-4 text-xs text-muted">Seret untuk memutar, scroll atau cubit untuk zoom.</p>
+      </aside>
+    </div>
+  );
+}

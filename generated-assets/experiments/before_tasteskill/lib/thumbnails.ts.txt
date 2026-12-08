@@ -1,0 +1,49 @@
+import * as THREE from "three";
+import { createStudio, loadMukena, loadVariants } from "./mukena";
+
+// Gambar katalog dirender langsung dari model 3D: satu renderer tersembunyi, kain diganti satu per satu.
+// Hasilnya disimpan selama sesi, jadi pindah halaman tidak merender ulang.
+
+const cache = new Map<string, string>();
+const listeners = new Set<(id: string, url: string) => void>();
+let job: Promise<void> | null = null;
+
+async function renderAll() {
+  const cfg = await loadVariants();
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(560, 700, false);
+  const studio = createStudio(renderer, 1024);
+  try {
+    const mukena = await loadMukena({ anisotropy: renderer.capabilities.getMaxAnisotropy() });
+    studio.scene.add(mukena.group);
+    mukena.group.rotation.y = -0.3;
+    const camera = new THREE.PerspectiveCamera(26, 560 / 700, 0.1, 50);
+    camera.position.set(0, 1.12, 4.35);
+    camera.lookAt(0, 0.87, 0);
+    for (const v of cfg.variants) {
+      await mukena.setVariant(v.id);
+      renderer.render(studio.scene, camera);
+      const url = renderer.domElement.toDataURL("image/webp", 0.9);
+      cache.set(v.id, url);
+      listeners.forEach((l) => l(v.id, url));
+      await new Promise((r) => setTimeout(r, 0)); // beri napas ke antarmuka
+    }
+    mukena.dispose();
+  } finally {
+    studio.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
+}
+
+export function subscribeThumbnails(onThumb: (id: string, url: string) => void) {
+  cache.forEach((url, id) => onThumb(id, url));
+  listeners.add(onThumb);
+  job ??= renderAll().catch((err) => {
+    job = null;
+    console.warn("[katalog] gambar produk gagal dibuat", err);
+  });
+  return () => {
+    listeners.delete(onThumb);
+  };
+}

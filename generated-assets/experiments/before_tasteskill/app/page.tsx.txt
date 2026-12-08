@@ -1,0 +1,45 @@
+import Link from "next/link";
+import HeroStory from "@/components/HeroStory";
+import ProductGrid from "@/components/ProductGrid";
+
+const STEPS = [
+  { title: "Pilih warna", body: "Jelajahi koleksi polos, motif, serta renda dan bordir." },
+  { title: "Lihat dalam 3D", body: "Putar dan perbesar mukena, ganti latar foto sesuai suasana." },
+  { title: "Tanyakan ke kami", body: "Kirim pertanyaan tentang ukuran, stok, dan harga." },
+];
+
+export default function Home() {
+  return (
+    <>
+      <HeroStory />
+
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-8">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="font-display text-4xl sm:text-5xl">Koleksi pilihan</h2>
+          <Link href="/produk" className="border-b border-brand text-sm">
+            Semua produk
+          </Link>
+        </div>
+        <ProductGrid ids={["renda-sage", "bordir-khaki", "pita-abu", "border-taupe"]} />
+      </section>
+
+      <section className="bg-sand">
+        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-8">
+          <h2 className="font-display text-4xl sm:text-5xl">Cara memesan</h2>
+          <ol className="mt-10 grid gap-8 md:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="border-t border-ink/20 pt-5">
+                <p className="font-display text-3xl text-brand">{i + 1}</p>
+                <h3 className="mt-2 font-display text-2xl">{s.title}</h3>
+                <p className="mt-2 text-sm text-muted">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+          <Link href="/kontak" className="mt-10 inline-block rounded-full bg-ink px-8 py-3.5 text-sm text-cream transition hover:bg-brand">
+            Contact Us
+          </Link>
+        </div>
+      </section>
+    </>
+  );
+}

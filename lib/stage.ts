@@ -8,9 +8,9 @@ import { buildProps, cycloramaGeometry } from "./props";
 export type SetId = "krem" | "coklat" | "butik";
 
 export const SETS: { id: SetId; label: string; swatch: string }[] = [
-  { id: "krem", label: "Studio krem", swatch: "linear-gradient(#f1ece4, #cfc4b4)" },
-  { id: "coklat", label: "Cokelat hangat", swatch: "linear-gradient(#b07a50, #3b2416)" },
-  { id: "butik", label: "Ruang butik", swatch: "linear-gradient(90deg, #86898a 50%, #7a4f31 50%)" },
+  { id: "krem", label: "Cream studio", swatch: "linear-gradient(#f1ece4, #cfc4b4)" },
+  { id: "coklat", label: "Warm brown", swatch: "linear-gradient(#b07a50, #3b2416)" },
+  { id: "butik", label: "Boutique room", swatch: "linear-gradient(90deg, #86898a 50%, #7a4f31 50%)" },
 ];
 
 export type SetLook = {

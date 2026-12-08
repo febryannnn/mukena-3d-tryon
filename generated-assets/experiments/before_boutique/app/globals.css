@@ -1,0 +1,62 @@
+/* Sistem desain: public/assets/system.css (tasteskill). Berkas ini hanya untuk bagian khas halaman:
+   penampil 3D, swatch warna, dan ukuran gambar render. Warna dan huruf: blok :root di app/layout.tsx. */
+
+.nav__logo img.brand-logo { height: 40px; width: auto; }
+.footer .nav__logo img.brand-logo { height: 52px; }
+
+/* cerita scroll di Home: layar menempel, empat bab, mukena 3D di taman */
+.story { position: relative; height: 420svh; }
+.story__view { position: sticky; top: 0; height: 100svh; overflow: clip; background: linear-gradient(#b4d0e6, #fbead2 52%, #8a9b57); }
+.story__mount, .story__mount canvas { position: absolute; inset: 0; }
+.story__still { position: absolute; right: 8%; bottom: 4%; height: 78%; width: auto; }
+.story__wrap { position: relative; height: 100%; display: flex; align-items: center; pointer-events: none; }
+.story__card { pointer-events: auto; width: min(480px, 100%); padding: var(--s-6); border-radius: var(--r-lg); background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); }
+.story__card > * + * { margin-top: var(--s-5); }
+.story__card h1, .story__card h2 { font-size: clamp(30px, 3vw, 42px); line-height: 1.18; }
+.story__dots { position: absolute; right: var(--s-4); top: 50%; translate: 0 -50%; display: grid; justify-items: center; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+.story__dots li { width: 5px; height: 14px; border-radius: 9px; background: rgb(43 30 21 / 0.3); transition: height 400ms; }
+.story__dots li[data-on] { height: 36px; background: var(--ink); }
+.story__status { top: auto; bottom: var(--s-4); }
+@media (max-width: 899px) {
+  .story__wrap { align-items: flex-end; padding-bottom: var(--s-4); }
+  .story__card { width: 100%; padding: var(--s-4); }
+  .story__card > * + * { margin-top: var(--s-3); }
+  .story__card h1, .story__card h2 { font-size: 25px; }
+  .story__card .swatches { gap: 6px; }
+  .story__card .swatch { width: 34px; height: 34px; }
+  .story__dots { top: calc(var(--nav) + 80px); translate: none; right: var(--s-3); }
+}
+
+/* gambar render utuh: tanpa kotak, berdiri di warna halaman */
+.tile__media.tile__media--cut { background: transparent; border-radius: 0; }
+.tile__media--cut > img { object-fit: contain; }
+
+/* tiga mukena pilihan: gambar setinggi sisa layar, yang pertama lebih lebar */
+.featured { min-width: 0; }
+.featured .tile__media { width: 100%; aspect-ratio: auto; height: clamp(300px, calc(100svh - var(--padt) - var(--padb) - 200px), 580px); }
+.featured .tile__media > img { object-fit: contain; }
+@media (max-width: 639px) { .featured .tile__media { height: 360px; } }
+
+.swatches { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.swatch { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0; background: none; cursor: pointer; }
+.swatch > span { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14); }
+.swatch[aria-pressed="true"] > span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px currentColor; }
+
+.filters { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-7); }
+
+
+/* halaman produk: keterangan kiri, penampil 3D kanan */
+.viewer { position: relative; height: min(740px, calc(100svh - var(--padt) - var(--padb))); border-radius: var(--r-lg); overflow: clip; background: var(--surface); }
+.viewer__mount { position: absolute; inset: 0; cursor: grab; }
+.viewer__mount:active { cursor: grabbing; }
+.viewer__vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(0 0 0 / var(--vignette, 0.25)) 100%); }
+.viewer__status { position: absolute; left: 50%; top: var(--s-4); transform: translateX(-50%); white-space: nowrap; padding: var(--s-2) var(--s-4); border-radius: 999px; background: var(--bg); font-size: var(--t-small); }
+.viewer__tools { position: absolute; inset: auto var(--s-3) var(--s-3); display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
+.chip { min-height: 44px; display: inline-flex; align-items: center; gap: var(--s-2); padding: 0 var(--s-4); border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 var(--t-small)/1 var(--font-text); cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.chip i { width: 14px; height: 14px; border-radius: 50%; }
+.pdp h1 { font-size: var(--t-h2); }
+.pdp__info > * + * { margin-top: var(--s-5); }
+@media (max-width: 1023px) { .viewer { height: 66svh; } }
+
+.draft { white-space: pre-wrap; font: inherit; margin: var(--s-3) 0; }

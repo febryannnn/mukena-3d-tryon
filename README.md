@@ -10,12 +10,29 @@ npm install
 npm run dev   # http://localhost:3000
 ```
 
-## Struktur
+## Struktur situs
 
-- `components/MukenaScene.tsx`: scene, kamera, renderer, lampu, OrbitControls, dan pemilih warna/motif kain (client component)
-- `lib/placeholder.ts`: mannequin + mukena placeholder dari primitif
-- `lib/loadModel.ts`: pemuat `.glb` (dipakai minggu 2)
-- `public/models/`: tempat aset `.glb` final
+Katalog tiga bagian (Next.js app router):
+
+| Rute | Isi | File utama |
+|---|---|---|
+| `/` | Home: butik virtual 3D layar penuh (lantai marmer, aksen emas, jendela lengkung ke halaman masjid). Lima manekin bermukena dengan penanda "+", jendela produk dengan putaran 360°, lima stasiun kamera, suasana Pagi/Senja/Malam/Auto. Interior: lantai marmer dan tembok plester bertekstur PBR, tirai beludru, cermin lengkung yang memantulkan ruang (peta kubus), lampu kristal, ruang duduk (sofa, kursi, karpet), rak gantung dan lemari mukena terlipat, konsol berhias, jalan dengan WASD dan seret | `components/Boutique.tsx`, `lib/boutique.ts`, `lib/mosque.ts`, `components/TurnViewer.tsx`, `components/ProductInfo.tsx` |
+| `/produk` | Katalog dengan saringan; gambar diam dari model 3D (`public/stills`) | `components/ProductGrid.tsx` |
+| `/produk/[id]` | Penampil 3D (latar, perabotan, ganti warna) + keterangan | `components/ProductDetail.tsx`, `components/MukenaScene.tsx` |
+| `/kontak` | Contact Us dan formulir pertanyaan | `components/ContactForm.tsx` |
+
+Gaya situs ada di `app/globals.css` (krem gading, tinta cokelat, aksen emas), terinspirasi butik virtual 88lab.eu/boutique; huruf Libre Baskerville (judul) dan Plus Jakarta Sans (teks). "Pilihan Anda" (`components/Selection.tsx`) menyimpan mukena pilihan di localStorage dan mengirimnya ke formulir kontak.
+Gambar katalog dibuat ulang dengan `node scripts/render-stills.mjs http://localhost:3000` saat server berjalan,
+lalu mulai ulang server produksi supaya berkas barunya terbaca.
+
+- `lib/mukena.ts`: memuat model dan mengganti kain (dipakai hero, penampil, dan gambar katalog)
+- `lib/stage.ts`, `lib/props.ts`: panggung, pencahayaan, perabotan
+- `lib/envAssets.ts`, `public/models/env/`: model Poly Haven (CC0) untuk taman dan butik; daftar dan lisensi di
+  `public/models/env/LICENSE.md`. Unduhan aslinya (`generated-assets/polyhaven/raw/`, tidak di-commit) diringankan dengan
+  `Blender -b --factory-startup --python scripts/prep_polyhaven.py`
+- `lib/products.ts`: nama dan deskripsi produk (ganti dengan data asli toko)
+- `lib/site.ts`: **kontak toko, masih kosong** (WhatsApp, email, Instagram, tautan Shopee, alamat)
+- Halaman sebelum jadi katalog: `generated-assets/experiments/before_catalog/`
 
 ## Status
 

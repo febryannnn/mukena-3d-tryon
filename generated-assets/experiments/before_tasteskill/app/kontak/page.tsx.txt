@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import ContactForm from "@/components/ContactForm";
+import { findProduct } from "@/lib/products";
+import { SITE } from "@/lib/site";
+
+export const metadata: Metadata = { title: "Contact Us" };
+
+// ?produk=<id> dibaca di dalam Suspense supaya sisa halaman tetap bisa dirender di muka
+async function PrefilledForm({ searchParams }: Pick<PageProps<"/kontak">, "searchParams">) {
+  const { produk } = await searchParams;
+  const product = typeof produk === "string" && findProduct(produk) ? produk : "";
+  return <ContactForm key={product} product={product} />;
+}
+
+export default function ContactPage({ searchParams }: PageProps<"/kontak">) {
+  const rows = [
+    { label: "Shopee", value: SITE.shop, href: SITE.shopeeUrl },
+    { label: "WhatsApp", value: SITE.whatsapp && `+${SITE.whatsapp}`, href: SITE.whatsapp && `https://wa.me/${SITE.whatsapp}` },
+    { label: "Instagram", value: SITE.instagram && `@${SITE.instagram}`, href: SITE.instagram && `https://instagram.com/${SITE.instagram}` },
+    { label: "Email", value: SITE.email, href: SITE.email && `mailto:${SITE.email}` },
+    { label: "Alamat", value: SITE.address, href: "" },
+  ];
+  return (
+    <section className="mx-auto grid max-w-7xl gap-14 px-4 py-14 sm:px-8 lg:grid-cols-2">
+      <div>
+        <h1 className="font-display text-5xl sm:text-6xl">Contact Us</h1>
+        <p className="mt-4 max-w-md text-muted">Tanyakan warna, ukuran, stok, atau harga. Kami senang membantu.</p>
+        <dl className="mt-10 divide-y divide-line border-y border-line">
+          {rows.map((r) => (
+            <div key={r.label} className="flex justify-between gap-4 py-4">
+              <dt className="text-muted">{r.label}</dt>
+              <dd className="min-w-0 break-words text-right">
+                {r.href ? (
+                  <a href={r.href} target="_blank" rel="noreferrer" className="border-b border-brand">
+                    {r.value}
+                  </a>
+                ) : (
+                  r.value || <span className="text-muted/70">belum diisi</span>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="rounded-3xl bg-sand p-6 sm:p-10">
+        <h2 className="mb-6 font-display text-3xl">Kirim pertanyaan</h2>
+        <Suspense fallback={<ContactForm product="" />}>
+          <PrefilledForm searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </section>
+  );
+}
