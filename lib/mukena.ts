@@ -65,12 +65,15 @@ export type Mukena = {
   dispose: () => void;
 };
 
+// Tekstur dipakai bersama semua manekin (butik memuat 5 sekaligus), jadi dekode dan unggahan GPU terjadi sekali.
+// shortcut: tidak pernah di-dispose, jumlah berkasnya tetap kecil; ubah jadi refcount bila varian bertambah banyak.
+const texLoader = new THREE.TextureLoader();
+const textures = new Map<string, Promise<THREE.Texture>>();
+
 export async function loadMukena(opts: { anisotropy: number; pose?: string; onProgress?: (r: number) => void }): Promise<Mukena> {
   const pose = opts.pose ?? "base";
   const [cfg, model] = await Promise.all([loadVariants(), loadGLB(`/models/pose-${pose}.glb`, opts.onProgress)]);
 
-  const texLoader = new THREE.TextureLoader();
-  const textures = new Map<string, Promise<THREE.Texture>>();
   // data = true untuk peta normal/roughness: nilai mentah, bukan warna
   const texture = (p: Part, data = false) => {
     const src = p.src.replace("{pose}", pose);
@@ -225,7 +228,6 @@ export async function loadMukena(opts: { anisotropy: number; pose?: string; onPr
     setVariant,
     dispose: () => {
       latest++;
-      textures.forEach((t) => void t.then((x) => x.dispose()).catch(() => {}));
       // geometri dipakai bersama (lib/loadModel.ts); yang dibuang hanya bahan milik salinan ini
       model.traverse((o) => {
         if (o instanceof THREE.Mesh) {

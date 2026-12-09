@@ -46,7 +46,7 @@ export default function MukenaScene({ variant, setId, perabot }: { variant: stri
     const key = new THREE.DirectionalLight();
     key.position.set(-2.8, 3.6, 3.6);
     key.castShadow = true;
-    key.shadow.mapSize.set(4096, 4096);
+    key.shadow.mapSize.set(2048, 2048);
     Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3.5, bottom: -1.5, near: 1, far: 14 });
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.02;

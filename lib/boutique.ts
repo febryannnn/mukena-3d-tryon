@@ -259,9 +259,16 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
 
   // tekstur PBR Poly Haven: marmer lantai, plester tembok, beludru tirai
   const texLoader = new THREE.TextureLoader();
+  const files = new Map<string, Promise<THREE.Texture>>();
   const pbr = (name: string, res: string, rx: number, ry: number, maps: ("diff" | "nor_gl" | "rough")[] = ["diff", "nor_gl", "rough"]) => {
     const load = (m: string) => {
-      const t = own(texLoader.load(`/textures/interior/${name}_${m}_${res}.webp`));
+      // satu berkas bisa dipakai beberapa bahan dengan pengulangan berbeda: dekode sekali, bagi Source-nya
+      const url = `/textures/interior/${name}_${m}_${res}.webp`;
+      const t = own(new THREE.Texture());
+      void (files.get(url) ?? files.set(url, texLoader.loadAsync(url)).get(url)!).then((b) => {
+        t.source = b.source;
+        t.needsUpdate = true;
+      });
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.repeat.set(rx, ry);
       t.anisotropy = 8;

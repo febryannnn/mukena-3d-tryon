@@ -53,3 +53,6 @@ __pycache__/
 # unduhan asli Poly Haven (besar; diringankan ke public/models/env)
 generated-assets/polyhaven/raw/
 generated-assets/makehuman/
+
+# graphify knowledge graph output
+graphify-out/

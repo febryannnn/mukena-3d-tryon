@@ -106,6 +106,7 @@ export default function Boutique() {
     const frame = () => {
       timer.update();
       const dt = Math.min(timer.getDelta(), 0.05);
+      if (dialogRef.current?.open) return; // dialog modal menutupi butik; TurnViewer punya renderer sendiri
       walker.update(dt);
       engine.tick(dt);
       renderer.render(engine.scene, camera);
