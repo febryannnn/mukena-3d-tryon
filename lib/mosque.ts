@@ -1,9 +1,21 @@
 import * as THREE from "three";
 
-// Masjid di ujung taman (latar Home), dimodelkan dari bentuk dasar Three.js: serambi berlengkung runcing,
-// gerbang utama, kubah bawang di atas tambur, kubah samping, dan dua menara. Satuan meter; muka masjid ke +z.
+// masjid di ujung taman butik dari bentuk dasar Three.js: serambi berlengkung runcing, gerbang utama,
+// kubah bawang di atas tambur, kubah samping, dan dua menara; satuan meter, muka masjid menghadap +z
 
-// lengkung runcing: lebar w, kaki tegak setinggi spring, puncak di apex
+// warna bahan: [warna, roughness, metalness, cahaya siang]
+const MOSQUE_MATERIALS = {
+  wall: ["#f4ecdc", 0.8, 0, 0.1],
+  shade: ["#e2d3b8", 0.85, 0, 0.08],
+  dome: ["#4f9a8c", 0.32, 0.25, 0.08],
+  gold: ["#d9ac55", 0.28, 0.85, 0.15],
+  dark: ["#5b4838", 0.9, 0, 0],
+} as const;
+
+// malam hari: warna pintu/jendela menyala dan tambahan cahaya tiap bahan saat night = 1
+const MOSQUE_NIGHT = { windowColor: "#ffc777", windowGlow: 1.6, wall: 0.25, gold: 0.6, dome: 0.35 };
+
+// garis lengkung runcing (dipakai juga untuk jendela butik): tengah cx, lebar w, kaki tegak setinggi spring, puncak di apex
 export function archPath<T extends THREE.Path>(p: T, cx: number, w: number, spring: number, apex: number, base = 0): T {
   const h = w / 2;
   p.moveTo(cx - h, base);
@@ -34,17 +46,19 @@ const DOME = (
 export function buildMosque() {
   const group = new THREE.Group();
   const owned: { dispose: () => void }[] = [];
+  // material dengan emissive sewarna (agar bisa "menyala" saat malam)
   const mat = (color: string, roughness: number, metalness = 0, glow = 0) => {
     const m = new THREE.MeshStandardMaterial({ color, roughness, metalness, emissive: color, emissiveIntensity: glow });
     owned.push(m);
     return m;
   };
-  const wall = mat("#f4ecdc", 0.8, 0, 0.1);
-  const shade = mat("#e2d3b8", 0.85, 0, 0.08);
-  const dome = mat("#4f9a8c", 0.32, 0.25, 0.08);
-  const gold = mat("#d9ac55", 0.28, 0.85, 0.15);
-  const dark = mat("#5b4838", 0.9);
+  const wall = mat(...MOSQUE_MATERIALS.wall);
+  const shade = mat(...MOSQUE_MATERIALS.shade);
+  const dome = mat(...MOSQUE_MATERIALS.dome);
+  const gold = mat(...MOSQUE_MATERIALS.gold);
+  const dark = mat(...MOSQUE_MATERIALS.dark);
 
+  // tambah mesh ke grup masjid pada posisi (x, y, z)
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, parent: THREE.Object3D = group) => {
     owned.push(geo);
     const mesh = new THREE.Mesh(geo, m);
@@ -52,6 +66,7 @@ export function buildMosque() {
     parent.add(mesh);
     return mesh;
   };
+  // balok dengan alas di y
   const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number) => add(new THREE.BoxGeometry(w, h, d), m, x, y + h / 2, z);
   const extrude = (shape: THREE.Shape, depth: number) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 16 });
 
@@ -88,7 +103,8 @@ export function buildMosque() {
     for (const cx of [-2, 0, 2]) shape.holes.push(archPath(new THREE.Path(), cx, 1.45, 1.7, 2.9, 0.02));
     const x = side * 5.6;
     add(extrude(shape, 0.45), wall, x, floor, 2.6);
-    box(6.2, 3.4, 0.1, dark, x, floor, 1.86); // bayangan di dalam serambi
+    // bidang gelap di dalam serambi
+    box(6.2, 3.4, 0.1, dark, x, floor, 1.86);
     box(6.4, 0.28, 1.5, shade, x, floor + 3.5, 2.3);
     parapet(x - 3, x + 3, floor + 3.78, 2.9);
   }
@@ -155,13 +171,14 @@ export function buildMosque() {
     crown(x, y + 1.5, 1.2, 0.6);
   }
 
-  // malam hari: jendela dan pintu menyala hangat, dinding disorot lampu taman
+  // atur suasana malam (k = 0 siang .. 1 malam): jendela dan pintu menyala hangat, dinding disorot lampu taman
   const setNight = (k: number) => {
-    dark.emissive.set("#ffc777");
-    dark.emissiveIntensity = k * 1.6;
-    wall.emissiveIntensity = 0.1 + k * 0.25;
-    gold.emissiveIntensity = 0.15 + k * 0.6;
-    dome.emissiveIntensity = 0.08 + k * 0.35;
+    const N = MOSQUE_NIGHT;
+    dark.emissive.set(N.windowColor);
+    dark.emissiveIntensity = k * N.windowGlow;
+    wall.emissiveIntensity = MOSQUE_MATERIALS.wall[3] + k * N.wall;
+    gold.emissiveIntensity = MOSQUE_MATERIALS.gold[3] + k * N.gold;
+    dome.emissiveIntensity = MOSQUE_MATERIALS.dome[3] + k * N.dome;
   };
   return { group, setNight, dispose: () => owned.forEach((o) => o.dispose()) };
 }

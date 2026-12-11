@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-/* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import ProductInfo from "@/components/ProductInfo";
@@ -10,6 +9,23 @@ import { atmosphereNow, createBoutique, createWalker, FIGURE_IDS, STATIONS, type
 import { findProduct } from "@/lib/products";
 
 type Engine = ReturnType<typeof createBoutique>;
+
+// kamera butik: fov layar lebar / layar tegak (pandangan lebih lebar), batas dekat-jauh
+const CAMERA = { fov: 50, portraitFov: 66, portraitBelowAspect: 0.8, near: 0.05, far: 400 };
+// batas pixel ratio supaya ringan di layar retina
+const MAX_PIXEL_RATIO = 1.75;
+// langkah waktu maksimum per frame (detik), supaya animasi tidak melompat setelah tab tertunda
+const MAX_FRAME_DT = 0.05;
+// penanda "+" hanya tampil bila manekin sedekat ini (meter)
+const PIN_MAX_DISTANCE = 13;
+// durasi animasi masuk setelah selesai dimuat (ms)
+const ENTER_DURATION = 900;
+
+// logo di layar loading
+// eslint-disable-next-line @next/next/no-img-element
+const LOADER_LOGO = <img src="/brand/nayyara-logo-clear.png" alt="Nayyara, Simplicity Choice" width={150} height={78} />;
+
+// tombol pilihan suasana
 const ATMOS: { id: Atmosphere | "auto"; label: string; icon: string }[] = [
   { id: "pagi", label: "Day", icon: "☀" },
   { id: "senja", label: "Sunset", icon: "◐" },
@@ -17,7 +33,7 @@ const ATMOS: { id: Atmosphere | "auto"; label: string; icon: string }[] = [
   { id: "auto", label: "Auto", icon: "" },
 ];
 
-// Home: butik virtual layar penuh (lib/boutique.ts) dengan antarmuka di atasnya.
+// halaman Home: butik virtual layar penuh (lib/boutique.ts) dengan antarmuka di atasnya
 export default function Boutique() {
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<Engine | null>(null);
@@ -34,6 +50,11 @@ export default function Boutique() {
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
+
+    // kamera perspektif (aspect diatur saat resize)
+    const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, CAMERA.near, CAMERA.far);
+
+    // renderer WebGL; bila gagal, tampilkan pesan dan tautan ke koleksi
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -42,16 +63,16 @@ export default function Boutique() {
       queueMicrotask(() => setPhase("failed"));
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
     renderer.debug.onShaderError = () => setPhase("failed");
     mount.appendChild(renderer.domElement);
 
-    const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 400);
+    // scene butik (geometri, material, lampu, bayangan ada di lib/boutique.ts)
     const engine = createBoutique(renderer, {
       onProgress: (r) => setProgress(r),
       onReady: () => {
         setPhase("entering");
-        setTimeout(() => setPhase("ready"), 900);
+        setTimeout(() => setPhase("ready"), ENTER_DURATION);
       },
       onError: (err) => {
         console.warn("[butik] gagal dimuat", err);
@@ -59,22 +80,25 @@ export default function Boutique() {
       },
     });
     engineRef.current = engine;
+
+    // kamera berjalan, mulai di stasiun pertama
     const walker = createWalker(camera);
     walkerRef.current = walker;
     walker.goTo(STATIONS[0].view, true);
 
+    // resize: ukuran canvas mengikuti wadah, layar tegak memakai fov lebih lebar
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = mount;
       renderer.setSize(w, h);
       camera.aspect = w / h;
-      camera.fov = w / h < 0.8 ? 66 : 50; // layar tegak: pandangan lebih lebar
+      camera.fov = w / h < CAMERA.portraitBelowAspect ? CAMERA.portraitFov : CAMERA.fov;
       camera.updateProjectionMatrix();
     };
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(mount);
 
-    // drag to look around
+    // drag untuk melihat sekeliling
     let drag: { x: number; y: number } | null = null;
     const down = (e: PointerEvent) => {
       drag = { x: e.clientX, y: e.clientY };
@@ -90,6 +114,7 @@ export default function Boutique() {
     mount.addEventListener("pointermove", move);
     mount.addEventListener("pointerup", up);
     mount.addEventListener("pointercancel", up);
+    // keyboard untuk berjalan, kecuali saat mengetik atau dialog terbuka
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName));
     const keydown = (e: KeyboardEvent) => {
       if (typing(e.target) || dialogRef.current?.open || e.metaKey || e.ctrlKey) return;
@@ -100,13 +125,14 @@ export default function Boutique() {
     window.addEventListener("keyup", keyup);
     window.addEventListener("blur", walker.clearKeys);
 
+    // animation loop: delta waktu dari Timer, gerakkan kamera, perbarui suasana, render
     const v = new THREE.Vector3();
     const timer = new THREE.Timer();
-    let visible = true;
     const frame = () => {
       timer.update();
-      const dt = Math.min(timer.getDelta(), 0.05);
-      if (dialogRef.current?.open) return; // dialog modal menutupi butik; TurnViewer punya renderer sendiri
+      const dt = Math.min(timer.getDelta(), MAX_FRAME_DT);
+      // dialog produk menutupi butik dan punya renderer sendiri, jadi butik tidak perlu dirender
+      if (dialogRef.current?.open) return;
       walker.update(dt);
       engine.tick(dt);
       renderer.render(engine.scene, camera);
@@ -117,18 +143,17 @@ export default function Boutique() {
         if (!pin) return;
         v.copy(f.anchor).project(camera);
         const dist = camera.position.distanceTo(f.anchor);
-        const show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && dist < 13;
+        const show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && dist < PIN_MAX_DISTANCE;
         pin.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -50%)`;
         pin.dataset.show = show ? "1" : "0";
       });
     };
     renderer.setAnimationLoop(frame);
-    const onVis = () => {
-      visible = !document.hidden;
-      renderer.setAnimationLoop(visible ? frame : null);
-    };
+    // berhenti render saat tab tidak terlihat
+    const onVis = () => renderer.setAnimationLoop(document.hidden ? null : frame);
     document.addEventListener("visibilitychange", onVis);
 
+    // bersihkan semua saat komponen dilepas
     return () => {
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVis);
@@ -156,11 +181,13 @@ export default function Boutique() {
     return () => clearInterval(id);
   }, [atmos]);
 
+  // pindah ke stasiun
   const go = (id: StationId) => {
     setStation(id);
     walkerRef.current?.goTo(STATIONS.find((s) => s.id === id)!.view);
   };
 
+  // buka/tutup dialog produk; change() mengganti kain di dialog dan di manekin
   const openFigure = (index: number) => {
     setOpen({ index, product: figures[index] });
     dialogRef.current?.showModal();
@@ -172,7 +199,7 @@ export default function Boutique() {
     if (!open) return;
     setOpen({ ...open, product });
     setFigures((f) => f.map((x, i) => (i === open.index ? product : x)));
-    engineRef.current?.setFigureVariant(open.index, product); // manekin di ruang ikut berganti
+    engineRef.current?.setFigureVariant(open.index, product);
   };
 
   const st = STATIONS.find((s) => s.id === station)!;
@@ -239,7 +266,7 @@ export default function Boutique() {
 
       <div className="loader" aria-hidden={phase === "ready"} role="status">
         <div className="loader__brand">
-          <img src="/brand/nayyara-logo-clear.png" alt="Nayyara, Simplicity Choice" width={150} height={78} />
+          {LOADER_LOGO}
         </div>
         <div className="loader__mid">
           <h2 className="loader__title">{phase === "failed" ? "The 3D boutique can’t open on this device." : "Preparing your boutique."}</h2>

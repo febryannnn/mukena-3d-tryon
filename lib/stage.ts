@@ -1,12 +1,45 @@
 import * as THREE from "three";
 import { buildProps, cycloramaGeometry } from "./props";
 
-// Panggung ala photoshoot: latar (cyclorama / ruang), environment softbox, dan bahan kain.
-// Rujukan: rig fashion studio (key + fill + rim, latar disinari terpisah agar jadi gradasi),
-// three.js MeshPhysicalMaterial.sheen untuk kain, PMREM dari adegan softbox untuk kilap satin.
+// panggung photoshoot halaman produk: latar (cyclorama / ruang butik), environment softbox, dan bahan kain
+// rig lampu fashion studio: key + fill + rim; kain memakai MeshPhysicalMaterial.sheen; kilap satin dari PMREM softbox
+
+// latar cyclorama set krem/coklat (meter): lebar, tepi depan, tembok belakang, jari-jari lengkung, tinggi tembok
+const CYCLORAMA = { width: 18, zFront: 9, zBack: -2.9, radius: 1.9, wallHeight: 9 };
+const CYCLORAMA_LOOK = {
+  krem: { color: 0xe6dfd4, roughness: 0.92 },
+  coklat: { color: 0x7b5236, roughness: 0.85 },
+};
+
+// ruang butik tertutup 4 tembok, model di tengah
+const BUTIK_ROOM = {
+  halfSize: 4.8,
+  wallHeight: 4.4,
+  floorTextureRepeat: [4, 4],
+  wallTextureRepeat: [4, 1.8],
+  logoTexture: "/brand/nayyara-logo.png",
+};
+
+// panel cahaya di dalam environment softbox: ukuran, posisi, intensitas, warna
+const SOFTBOX_PANELS: { w: number; h: number; pos: [number, number, number]; intensity: number; color?: number }[] = [
+  { w: 4.5, h: 5, pos: [-5.5, 3.2, 4.5], intensity: 3.2, color: 0xfff3e6 }, // softbox besar (key), kiri-depan
+  { w: 1.1, h: 5, pos: [6, 3, 2.5], intensity: 2.2, color: 0xeaf0ff }, // strip kanan (fill)
+  { w: 4, h: 4, pos: [0, 7, 1], intensity: 1.8 }, // softbox atas
+  { w: 1.2, h: 5, pos: [3.5, 3.5, -6], intensity: 3, color: 0xfff6ee }, // strip rim belakang-kanan
+  { w: 6, h: 3, pos: [0, 0.2, 5], intensity: 0.6, color: 0xe9dccb }, // pantulan lantai hangat
+];
+
+// kilap kain: satin (roughness < satinBelow) vs katun
+const FABRIC_FINISH = {
+  satinBelow: 0.5,
+  satin: { minRoughness: 0.42, sheen: 0.3, sheenRoughness: 0.4, sheenTint: 0.7, clearcoat: 0.06, specular: 0.55 },
+  cotton: { sheen: 0.2, sheenRoughness: 0.8, sheenTint: 0.55, clearcoat: 0, specular: 0.4 },
+  clearcoatRoughness: 0.5,
+};
 
 export type SetId = "krem" | "coklat" | "butik";
 
+// pilihan set di tombol halaman produk
 export const SETS: { id: SetId; label: string; swatch: string }[] = [
   { id: "krem", label: "Cream studio", swatch: "linear-gradient(#f1ece4, #cfc4b4)" },
   { id: "coklat", label: "Warm brown", swatch: "linear-gradient(#b07a50, #3b2416)" },
@@ -26,6 +59,7 @@ export type SetLook = {
   maxDistance: number; // jarak kamera terjauh (ruang tertutup: kamera harus tetap di dalam tembok)
 };
 
+// warna latar, exposure, dan warna/intensitas lampu tiap set
 const LOOKS: Record<SetId, SetLook> = {
   krem: {
     background: 0xdcd3c6, exposure: 0.95, envIntensity: 0.5,
@@ -44,9 +78,10 @@ const LOOKS: Record<SetId, SetLook> = {
   },
 };
 
+// ambil pengaturan cahaya sebuah set
 export const lookOf = (id: SetId) => LOOKS[id];
 
-// ---------- tekstur kanvas ----------
+// angka acak ber-seed (mulberry32): tekstur sama setiap kali dimuat
 function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -58,6 +93,7 @@ function rng(seed: number) {
   };
 }
 
+// buat CanvasTexture berulang dari fungsi gambar 2D
 function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) {
   const c = document.createElement("canvas");
   c.width = w;
@@ -70,6 +106,7 @@ function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D,
   return t;
 }
 
+// lantai papan kayu: 6 papan, serat, sambungan
 function woodFloorTexture() {
   return canvasTexture(1024, 1024, (g, w, h) => {
     const r = rng(11);
@@ -80,7 +117,8 @@ function woodFloorTexture() {
       const base = `rgb(${Math.round(128 * tone)},${Math.round(86 * tone)},${Math.round(54 * tone)})`;
       g.fillStyle = base;
       g.fillRect(p * pw, 0, pw, h);
-      for (let i = 0; i < 90; i++) { // serat
+      // serat kayu
+      for (let i = 0; i < 90; i++) {
         const x = p * pw + r() * pw;
         g.strokeStyle = `rgba(${r() > 0.5 ? "60,36,18" : "170,120,80"},${0.05 + r() * 0.12})`;
         g.lineWidth = 0.6 + r() * 1.4;
@@ -89,7 +127,8 @@ function woodFloorTexture() {
         g.bezierCurveTo(x + (r() - 0.5) * 14, h * 0.3, x + (r() - 0.5) * 14, h * 0.7, x + (r() - 0.5) * 8, h);
         g.stroke();
       }
-      const seam = r() * h; // sambungan papan
+      // sambungan papan
+      const seam = r() * h;
       g.fillStyle = "rgba(30,16,8,0.55)";
       g.fillRect(p * pw, seam, pw, 2);
       g.fillStyle = "rgba(20,10,4,0.7)";
@@ -98,12 +137,14 @@ function woodFloorTexture() {
   });
 }
 
+// tembok terrazzo abu: serpihan batu + bintik
 function stoneWallTexture() {
   return canvasTexture(1024, 1024, (g, w, h) => {
     const r = rng(23);
     g.fillStyle = "#7d807f";
     g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2600; i++) { // serpihan terrazzo
+    // serpihan terrazzo
+    for (let i = 0; i < 2600; i++) {
       const x = r() * w, y = r() * h, s = 2 + r() * 11;
       const l = 70 + r() * 120;
       g.fillStyle = `rgba(${l},${l - 2},${l - 6},${0.35 + r() * 0.5})`;
@@ -120,6 +161,7 @@ function stoneWallTexture() {
   });
 }
 
+// panel kayu walnut dengan serat vertikal
 function walnutTexture() {
   return canvasTexture(512, 1024, (g, w, h) => {
     const r = rng(37);
@@ -143,6 +185,7 @@ function walnutTexture() {
 
 export type BuiltSet = { group: THREE.Group; props: THREE.Group; dispose: () => void };
 
+// bangun latar sesuai set: cyclorama (krem/coklat) atau ruang butik, ditambah perabot
 export function buildSet(id: SetId): BuiltSet {
   const group = new THREE.Group();
   const disposables: { dispose: () => void }[] = [];
@@ -154,21 +197,21 @@ export function buildSet(id: SetId): BuiltSet {
   };
 
   if (id === "krem" || id === "coklat") {
-    const color = id === "krem" ? 0xe6dfd4 : 0x7b5236;
-    const geo = cycloramaGeometry(18, 9, -2.9, 1.9, 9);
+    const look = CYCLORAMA_LOOK[id];
+    const c = CYCLORAMA;
+    const geo = cycloramaGeometry(c.width, c.zFront, c.zBack, c.radius, c.wallHeight);
     disposables.push(geo);
-    add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: id === "krem" ? 0.92 : 0.85, side: THREE.DoubleSide })));
+    add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: look.color, roughness: look.roughness, side: THREE.DoubleSide })));
   } else {
-    // ruang butik tertutup 4 tembok (9,6 x 9,6 m) + plafon, model di tengah: lantai kayu, tembok terrazzo abu,
-    // panel kayu walnut di tiap tembok, papan logo Nayyara di tembok belakang dan depan
-    const R = 4.8; // setengah sisi ruang
-    const H = 4.4; // tinggi tembok
+    // ruang butik: lantai kayu, tembok terrazzo, panel walnut di tiap tembok, papan logo di tembok belakang dan depan
+    const R = BUTIK_ROOM.halfSize;
+    const H = BUTIK_ROOM.wallHeight;
     const floorTex = woodFloorTexture();
-    floorTex.repeat.set(4, 4);
+    floorTex.repeat.set(...(BUTIK_ROOM.floorTextureRepeat as [number, number]));
     const stoneTex = stoneWallTexture();
-    stoneTex.repeat.set(4, 1.8);
+    stoneTex.repeat.set(...(BUTIK_ROOM.wallTextureRepeat as [number, number]));
     const wood = walnutTexture();
-    const logoTex = new THREE.TextureLoader().load("/brand/nayyara-logo.png");
+    const logoTex = new THREE.TextureLoader().load(BUTIK_ROOM.logoTexture);
     logoTex.colorSpace = THREE.SRGBColorSpace;
     logoTex.anisotropy = 8;
     disposables.push(floorTex, stoneTex, wood, logoTex);
@@ -187,7 +230,7 @@ export function buildSet(id: SetId): BuiltSet {
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.5 });
     disposables.push(wallMat, panelMat, slotMat, trimMat, boardMat, frameMat, ceilMat);
 
-    // tiap tembok: kerangka lokal (x ke kanan sepanjang tembok, z keluar dari tembok ke dalam ruang)
+    // satu tembok lengkap; kerangka lokal (x ke kanan sepanjang tembok, z keluar dari tembok ke dalam ruang)
     const wall = (rotY: number, pos: [number, number], withLogo: boolean) => {
       const g = new THREE.Group();
       g.rotation.y = rotY;
@@ -214,12 +257,14 @@ export function buildSet(id: SetId): BuiltSet {
       }
       group.add(g);
     };
-    wall(0, [0, -R], true); // belakang (di belakang model dari kamera awal)
-    wall(Math.PI, [0, R], true); // depan
-    wall(Math.PI / 2, [-R, 0], false); // kiri
-    wall(-Math.PI / 2, [R, 0], false); // kanan
+    // tembok belakang, depan, kiri, kanan
+    wall(0, [0, -R], true);
+    wall(Math.PI, [0, R], true);
+    wall(Math.PI / 2, [-R, 0], false);
+    wall(-Math.PI / 2, [R, 0], false);
   }
-  const props = buildProps(4.8, id === "butik"); // perabotan dan hiasan (bisa dimatikan dari tombol Perabotan)
+  // perabot dan hiasan (bisa dimatikan dari tombol Props)
+  const props = buildProps(BUTIK_ROOM.halfSize, id === "butik");
   group.add(props.group);
   return {
     group,
@@ -231,7 +276,7 @@ export function buildSet(id: SetId): BuiltSet {
   };
 }
 
-// ---------- environment softbox: kilap satin memantulkan kotak cahaya seperti di studio ----------
+// environment softbox: adegan kotak cahaya yang di-PMREM, supaya kilap satin memantulkan softbox seperti di studio
 export function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   const env = new THREE.Scene();
   const room = new THREE.Mesh(new THREE.BoxGeometry(14, 8, 14), new THREE.MeshBasicMaterial({ color: 0x14110f, side: THREE.BackSide }));
@@ -246,11 +291,7 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Te
     m.lookAt(0, 1.2, 0);
     env.add(m);
   };
-  panel(4.5, 5, [-5.5, 3.2, 4.5], 3.2, 0xfff3e6);  // softbox besar (key), kiri-depan
-  panel(1.1, 5, [6, 3, 2.5], 2.2, 0xeaf0ff);       // strip kanan (fill)
-  panel(4, 4, [0, 7, 1], 1.8);                      // softbox atas
-  panel(1.2, 5, [3.5, 3.5, -6], 3, 0xfff6ee);     // strip rim belakang-kanan
-  panel(6, 3, [0, 0.2, 5], 0.6, 0xe9dccb);        // pantulan lantai hangat
+  for (const p of SOFTBOX_PANELS) panel(p.w, p.h, p.pos, p.intensity, p.color);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const tex = pmrem.fromScene(env, 0.03).texture;
   pmrem.dispose();
@@ -263,7 +304,7 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Te
   return tex;
 }
 
-// ---------- bahan ----------
+// ubah material GLB (Standard) menjadi MeshPhysicalMaterial supaya bisa diberi sheen/clearcoat
 export function toPhysical(m: THREE.Material): THREE.MeshPhysicalMaterial {
   const s = m as THREE.MeshStandardMaterial;
   const p = new THREE.MeshPhysicalMaterial({
@@ -280,15 +321,16 @@ export function toPhysical(m: THREE.Material): THREE.MeshPhysicalMaterial {
   return p;
 }
 
-/** Kilap kain: satin (kekasaran < 0,5) berkilau lembut dengan sheen halus, katun berbulu halus dan kusam. */
+// kilap kain: satin berkilau lembut, katun berbulu halus dan kusam; sheen berwarna kain supaya tepinya tidak seperti susu
 export function finishFabric(m: THREE.MeshPhysicalMaterial, rough: number, tint = "#c8c8c8") {
-  const satin = rough < 0.5;
-  m.roughness = satin ? Math.max(rough, 0.42) : rough;
-  m.sheen = satin ? 0.3 : 0.2;
-  m.sheenRoughness = satin ? 0.4 : 0.8;
-  m.sheenColor.set(tint).multiplyScalar(satin ? 0.7 : 0.55); // sheen berwarna kain, bukan putih (menghindari tepi susu)
-  m.clearcoat = satin ? 0.06 : 0;
-  m.clearcoatRoughness = 0.5;
-  m.specularIntensity = satin ? 0.55 : 0.4;
+  const satin = rough < FABRIC_FINISH.satinBelow;
+  const f = satin ? FABRIC_FINISH.satin : FABRIC_FINISH.cotton;
+  m.roughness = satin ? Math.max(rough, FABRIC_FINISH.satin.minRoughness) : rough;
+  m.sheen = f.sheen;
+  m.sheenRoughness = f.sheenRoughness;
+  m.sheenColor.set(tint).multiplyScalar(f.sheenTint);
+  m.clearcoat = f.clearcoat;
+  m.clearcoatRoughness = FABRIC_FINISH.clearcoatRoughness;
+  m.specularIntensity = f.specular;
   m.needsUpdate = true;
 }

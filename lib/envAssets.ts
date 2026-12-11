@@ -1,29 +1,17 @@
 import * as THREE from "three";
-import { loadGLB } from "./loadModel";
+import { loadGLB, prepareMeshes } from "./loadModel";
 
-// Aset Poly Haven (CC0) yang sudah diringankan oleh scripts/prep_polyhaven.py → /public/models/env/<nama>.glb.
-// Tiap berkas hanya diunduh sekali; pemakai mendapat salinan yang berbagi geometri dan bahan.
+// folder aset Poly Haven (CC0) yang sudah diringankan oleh scripts/prep_polyhaven.py
+const ENV_MODEL_DIR = "/models/env";
 
+// tiap berkas hanya diunduh sekali; pemakai mendapat salinan yang berbagi geometri dan bahan
 const cache = new Map<string, Promise<THREE.Group>>();
 
 function source(name: string) {
   let p = cache.get(name);
   if (!p) {
-    p = loadGLB(`/models/env/${name}.glb`).then((g) => {
-      g.traverse((o) => {
-        if (o instanceof THREE.Mesh) {
-          o.castShadow = true;
-          o.receiveShadow = true;
-          // daun "BLEND" diganti potong-alfa: urutan gambar tetap benar saat ditanam ratusan kali
-          for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-            if (m.transparent) {
-              m.transparent = false;
-              m.alphaTest = 0.5;
-              m.depthWrite = true;
-            }
-          }
-        }
-      });
+    p = loadGLB(`${ENV_MODEL_DIR}/${name}.glb`).then((g) => {
+      prepareMeshes(g);
       return g;
     });
     cache.set(name, p);
@@ -31,7 +19,7 @@ function source(name: string) {
   return p;
 }
 
-/** Salinan aset, alasnya di y = 0 dan titik tengahnya di sumbu x/z. */
+// salinan aset dengan alas di y = 0 dan titik tengah di sumbu x/z, siap diberi posisi
 export async function envModel(name: string) {
   const g = (await source(name)).clone(true);
   const box = new THREE.Box3().setFromObject(g);
@@ -43,7 +31,7 @@ export async function envModel(name: string) {
   return holder;
 }
 
-/** Tiap bagian (varian) aset sebagai geometri dalam koordinat dunianya, untuk ditanam berulang dengan InstancedMesh. */
+// tiap bagian aset sebagai geometri dalam koordinat dunia, untuk ditanam berulang dengan InstancedMesh
 export async function envParts(name: string) {
   const g = await source(name);
   g.updateWorldMatrix(true, true);
