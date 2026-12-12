@@ -56,3 +56,6 @@ generated-assets/makehuman/
 
 # graphify knowledge graph output
 graphify-out/
+.agents/
+.claude/
+AGENTS.md
