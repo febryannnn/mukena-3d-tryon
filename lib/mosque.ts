@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeStatic } from "./merge";
 
 // masjid di ujung taman butik dari bentuk dasar Three.js: serambi berlengkung runcing, gerbang utama,
 // kubah bawang di atas tambur, kubah samping, dan dua menara; satuan meter, muka masjid menghadap +z
@@ -58,12 +59,14 @@ export function buildMosque() {
   const gold = mat(...MOSQUE_MATERIALS.gold);
   const dark = mat(...MOSQUE_MATERIALS.dark);
 
-  // tambah mesh ke grup masjid pada posisi (x, y, z)
+  // tambah mesh ke grup masjid pada posisi (x, y, z); di akhir semuanya digabung per bahan
+  const meshes: THREE.Mesh[] = [];
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, parent: THREE.Object3D = group) => {
     owned.push(geo);
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.set(x, y, z);
     parent.add(mesh);
+    meshes.push(mesh);
     return mesh;
   };
   // balok dengan alas di y
@@ -170,6 +173,9 @@ export function buildMosque() {
     add(new THREE.CylinderGeometry(0.62, 0.62, 0.2, 16), shade, x, y + 1.4, 1.2);
     crown(x, y + 1.5, 1.2, 0.6);
   }
+
+  // sekitar 150 mesh masjid menjadi 5 mesh (satu per bahan)
+  owned.push(...mergeStatic(meshes, group));
 
   // atur suasana malam (k = 0 siang .. 1 malam): jendela dan pintu menyala hangat, dinding disorot lampu taman
   const setNight = (k: number) => {
