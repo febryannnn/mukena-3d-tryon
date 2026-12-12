@@ -10,7 +10,8 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 
 export const POST = {
   msaaSamples: 4,
-  ao: { radius: 0.55, thickness: 1.4, distanceExponent: 1.2, distanceFallOff: 1, scale: 1.25, samples: 16, intensity: 0.85 },
+  // resolutionScale: AO dihitung di ukuran layar × nilai ini (0.5 = setengah), jauh lebih ringan
+  ao: { radius: 0.55, thickness: 1.4, distanceExponent: 1.2, distanceFallOff: 1, scale: 1.25, samples: 8, intensity: 0.85, resolutionScale: 0.5 },
   bloom: { strength: 0.12, radius: 0.45, threshold: 1.05 },
   grade: { vignette: 0.2, grain: 0.014 },
   // rata-rata waktu per frame (ms) di atas batas ini selama WINDOW frame berturut-turut: turunkan kualitas
@@ -74,6 +75,9 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
     setSize(w: number, h: number, pixelRatio: number) {
       composer.setPixelRatio(pixelRatio);
       composer.setSize(w, h);
+      // setelah composer.setSize (yang memberi semua pass ukuran penuh), AO diperkecil
+      const s = pixelRatio * POST.ao.resolutionScale;
+      ao.setSize(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
       grade.uniforms.res.value.set(w * pixelRatio, h * pixelRatio);
     },
     arm() {
