@@ -443,12 +443,18 @@ def build(variant):
         ruffle(cloth, idx, frill)
         tie = human.principled("mat_tali", color=(0.47, 0.22, 0.27), rough=0.5)
         # serutan dan tali pita di belakang kepala
-        ring = []
-        for k in range(25):
-            a = math.radians(-100 + 200 * k / 24)
-            probe = Vector((0.2 * math.sin(a), -0.04 + 0.2 * math.cos(a), 1.535 - 0.07 * math.cos(a)))
-            hit = cloth_bvh.find_nearest(probe)[0]
-            ring.append(hit + (hit - Vector((0, -0.05, 1.48))).normalized() * 0.004)
+        centre = Vector((0, -0.05, 1.48))
+        dirs, dist = [], []
+        for k in range(49):
+            a = math.radians(-70 + 140 * k / 48)
+            d = (Vector((0.2 * math.sin(a), -0.04 + 0.2 * math.cos(a), 1.535 - 0.07 * math.cos(a))) - centre).normalized()
+            hit = cloth_bvh.ray_cast(centre, d)[0]
+            dirs.append(d)
+            dist.append((hit - centre).length if hit else (dist[-1] if dist else 0.13))
+        for _ in range(12):                                   # haluskan supaya tali tidak patah-patah
+            dist = [(dist[max(k - 1, 0)] + 2 * dist[k] + dist[min(k + 1, 48)]) / 4 for k in range(49)]
+        # ujung tali masuk ke dalam kain, tidak menyembul di samping tudung
+        ring = [centre + d * (r + 0.003 - 0.012 * max(0.0, (abs(k - 24) - 17) / 7)) for k, (d, r) in enumerate(zip(dirs, dist))]
         curve("serutan", ring, 0.0035, tie)
         knot = cloth_bvh.find_nearest(Vector((0, 0.3, 1.44)))[0] + Vector((0, 0.006, 0))
         for sx in (-1, 1):
