@@ -94,6 +94,8 @@ export default function Boutique() {
     let inside = false;     // butik (dalam) sedang ditampilkan
 
     let interiorReady = false;
+    // render butik sekali di balik tampak luar supaya shader-nya sudah terkompilasi sebelum pengunjung masuk
+    let warmInterior = false;
     let leaving = false;
     let loadInterior = () => {};
     const porchShown = new Promise<void>((resolve) => (loadInterior = resolve));
@@ -103,6 +105,7 @@ export default function Boutique() {
       onProgress: (r) => setProgress(r),
       onReady: () => {
         interiorReady = true;
+        warmInterior = !inside;
         if (!inside || !alive) return; // masih di depan rumah: tunggu pengunjung masuk
         setPhase("entering");
         setTimeout(() => {
@@ -224,6 +227,20 @@ export default function Boutique() {
     window.addEventListener("keyup", keyup);
     window.addEventListener("blur", walker.clearKeys);
 
+    // ?stats di URL: panel FPS / ms / draw call per frame (klik panel untuk berganti)
+    let stats: { dom: HTMLElement; update: () => void; calls: { update: (v: number, max: number) => void } } | null = null;
+    if (new URLSearchParams(location.search).has("stats")) {
+      renderer.info.autoReset = false; // composer memanggil render berkali-kali per frame; dihitung total per frame
+      void import("three/examples/jsm/libs/stats.module.js").then(({ default: Stats }) => {
+        if (!alive) return;
+        const s = new Stats();
+        const calls = s.addPanel(new Stats.Panel("CALLS", "#ff8", "#221"));
+        s.dom.style.zIndex = "100";
+        mount.parentElement?.appendChild(s.dom);
+        stats = { dom: s.dom, update: () => s.update(), calls };
+      });
+    }
+
     // animation loop: delta waktu dari Timer, gerakkan kamera, perbarui suasana, render
     const v = new THREE.Vector3();
     const timer = new THREE.Timer();
@@ -232,11 +249,22 @@ export default function Boutique() {
       const dt = Math.min(timer.getDelta(), MAX_FRAME_DT);
       // dialog produk menutupi butik dan punya renderer sendiri, jadi butik tidak perlu dirender
       if (dialogRef.current?.open) return;
+      if (stats) {
+        stats.update();
+        stats.calls.update(renderer.info.render.calls, 1000);
+        renderer.info.reset();
+      }
       walker.update(dt);
       engine.tick(dt); // tetap jalan saat di luar, supaya cermin dan probe cahaya sudah siap ketika masuk
       if (!inside && outside) {
         outside.tick(dt); // bisa berakhir dengan masuk ke butik (tampak luar dibuang)
-        if (!inside) return outsidePost?.render(dt);
+        if (!inside) {
+          if (warmInterior) {
+            warmInterior = false;
+            post.render(0); // langsung tertimpa tampak luar di frame yang sama, jadi tidak terlihat
+          }
+          return outsidePost?.render(dt);
+        }
       }
       post.render(dt);
       // penanda "+" mengikuti dada tiap manekin
@@ -269,6 +297,7 @@ export default function Boutique() {
       window.removeEventListener("blur", walker.clearKeys);
       renderer.setAnimationLoop(null);
       alive = false;
+      stats?.dom.remove();
       dropOutside();
       post.dispose();
       postRef.current = null;
