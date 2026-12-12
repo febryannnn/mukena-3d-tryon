@@ -3,6 +3,7 @@ import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { envModel, envParts } from "./envAssets";
+import { mergeStatic } from "./merge";
 import { archPath, buildMosque } from "./mosque";
 import { loadMukena, type Mukena } from "./mukena";
 import { PRODUCTS } from "./products";
@@ -112,6 +113,10 @@ const SKY_ROTATION_Y = -1.494;
 
 // matahari (directional light) dan bayangannya
 const SUN_SHADOW = { mapSize: 2048, left: -8, right: 8, top: 10, bottom: -10, near: 1, far: 50, bias: -0.0004, normalBias: 0.03 };
+// shadow map berhenti dihitung ulang bila jarak kuadrat matahari ke posisi tujuannya di bawah ini (m²)
+const SHADOW_SETTLE = 1e-8;
+// jumlah frame shadow map dihitung ulang setelah isi butik berubah (selesai dimuat, ganti kain)
+const SHADOW_REFRESH_FRAMES = 3;
 const HEMI = { sky: "#fff8ee", ground: "#d8cbb8", intensity: 0.6 };
 // lampu-lampu dalam ruang: warna, jarak jangkau, peluruhan
 const FIGURE_SPOTLIGHT = { color: "#ffe2b8", distance: 9, angle: 0.42, penumbra: 0.75, decay: 1.4 };
@@ -392,7 +397,8 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
   const roomEnv = own(pmrem.fromScene(new RoomEnvironment(), 0.04).texture);
   scene.environment = roomEnv;
 
-  // mesh dengan bayangan di posisi (x, y, z), dimasukkan ke parent
+  // mesh dengan bayangan di posisi (x, y, z), dimasukkan ke parent; semuanya diam, jadi nanti digabung per bahan
+  const statics: THREE.Mesh[] = [];
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, parent: THREE.Object3D = scene) => {
     own(geo);
     const m = new THREE.Mesh(geo, mat);
@@ -400,6 +406,7 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
     m.castShadow = true;
     m.receiveShadow = true;
     parent.add(m);
+    statics.push(m);
     return m;
   };
   const std = (o: THREE.MeshPhysicalMaterialParameters) => own(new THREE.MeshPhysicalMaterial(o));
@@ -703,9 +710,13 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
   scene.add(mosque.group);
   scene.fog = new THREE.Fog(FOG.color, FOG.near, FOG.far);
 
-  // matahari + bayangan
+  // ratusan mesh diam di atas digabung per bahan supaya draw call per frame jauh berkurang
+  mergeStatic(statics, scene).forEach(own);
+
+  // matahari + bayangan; shadow map hanya dihitung ulang saat ada yang berubah (lihat tick)
   const sun = new THREE.DirectionalLight();
   sun.castShadow = true;
+  sun.shadow.autoUpdate = false;
   sun.shadow.mapSize.set(SUN_SHADOW.mapSize, SUN_SHADOW.mapSize);
   Object.assign(sun.shadow.camera, { left: SUN_SHADOW.left, right: SUN_SHADOW.right, top: SUN_SHADOW.top, bottom: SUN_SHADOW.bottom, near: SUN_SHADOW.near, far: SUN_SHADOW.far });
   sun.shadow.bias = SUN_SHADOW.bias;
@@ -754,11 +765,15 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
   const fog = scene.fog as THREE.Fog;
   const fogGoal = new THREE.Color();
   let mirrorTimer: ReturnType<typeof setTimeout> | undefined;
+  // sisa frame yang masih harus menghitung ulang shadow map
+  let shadowFrames = 0;
+  const refreshShadow = () => (shadowFrames = SHADOW_REFRESH_FRAMES);
   const setAtmosphere = (a: Atmosphere, instant = false) => {
     // cermin dirender ulang setelah peralihan cahaya selesai
     clearTimeout(mirrorTimer);
     mirrorTimer = setTimeout(() => (cubeDirty = 2), instant ? 0 : MIRROR_REFRESH_DELAY);
     atmosphere = a;
+    refreshShadow();
     const l = LOOKS[a];
     Object.assign(goal, { sunI: l.sun.intensity, env: l.env, lamps: l.lamps, exposure: l.exposure, night: l.night });
     sunColorGoal.set(l.sun.color);
@@ -792,6 +807,11 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
     glow.color.setRGB(1, 0.95, 0.84).multiplyScalar(0.7 + cur.lamps * 0.5);
     porch.intensity = cur.night * LAMP_STRENGTH.porch;
     mosque.setNight(cur.night);
+    // bayangan matahari dihitung ulang selama isi butik masih dimuat, matahari masih bergeser, atau ada yang baru berubah
+    if (!ready || shadowFrames > 0 || sunPos.distanceToSquared(sunPosGoal) > SHADOW_SETTLE) {
+      sun.shadow.needsUpdate = true;
+      shadowFrames = Math.max(0, shadowFrames - 1);
+    }
     if (cubeDirty > 0 && ready) {
       cubeDirty--;
       // probe cahaya: ruangan dipotret dari tengah (dengan environment generik), hasilnya menjadi pantulan dan cahaya
@@ -902,6 +922,7 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
       if (disposed) return;
       ready = true;
       cubeDirty = 2;
+      refreshShadow();
       events.onReady();
     },
     (err) => !disposed && events.onError(err),
@@ -912,7 +933,7 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
     const f = figures[index];
     if (!f) return;
     f.product = product;
-    void f.mukena?.setVariant(product);
+    void f.mukena?.setVariant(product).then(refreshShadow);
   };
 
   pmrem.dispose();
