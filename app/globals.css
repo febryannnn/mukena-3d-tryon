@@ -68,8 +68,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .boutique__canvas:active { cursor: grabbing; }
 .boutique::after { content: ""; position: absolute; inset: auto auto 0 0; z-index: 4; width: min(760px, 100%); height: 340px; pointer-events: none; background: radial-gradient(ellipse at 0% 100%, rgb(250 247 242 / 0.82), rgb(250 247 242 / 0.45) 45%, rgb(250 247 242 / 0) 72%); }
 .boutique__canvas canvas { display: block; }
-.boutique > :not(.boutique__canvas, .loader, dialog) { transition: opacity 900ms var(--ease) 300ms; }
-.boutique:not([data-phase="ready"]) > :not(.boutique__canvas, .loader, dialog) { opacity: 0; pointer-events: none; }
+.boutique > :not(.boutique__canvas, .loader, .porch, .veil, dialog) { transition: opacity 900ms var(--ease) 300ms; }
+.boutique:not([data-phase="ready"]) > :not(.boutique__canvas, .loader, .porch, .veil, dialog) { opacity: 0; pointer-events: none; }
+/* tampak luar: ajakan masuk, dan layar putih hangat saat melewati pintu */
+.porch { position: absolute; left: 50%; bottom: 28px; translate: -50% 0; z-index: 8; display: grid; justify-items: center; gap: 10px; width: max-content; max-width: 92%; padding: 18px 28px 16px; text-align: center; background: rgb(250 247 242 / 0.88); backdrop-filter: blur(12px); border: 1px solid rgb(255 255 255 / 0.7); border-radius: 2px; animation: porch-in 700ms var(--ease) both; }
+.porch__title { font: 400 30px/1.1 var(--serif); }
+.porch__hint { font-size: 11px; color: var(--muted); }
+@keyframes porch-in { from { opacity: 0; transform: translateY(14px); } }
+.veil { position: absolute; inset: 0; z-index: 30; pointer-events: none; background: #f7ecd9; opacity: 0; transition: opacity 800ms var(--ease); }
+.veil[data-on="1"] { opacity: 1; transition: opacity 900ms var(--ease) 1700ms; }
+.boutique[data-phase="outside"]::after, .boutique[data-phase="entering"]::after { display: none; }
 
 .pin { position: absolute; left: 0; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; transition: opacity 400ms; }
 .pin[data-show="0"] { opacity: 0 !important; pointer-events: none; }
@@ -103,7 +111,7 @@ kbd { display: inline-grid; place-items: center; width: 20px; height: 20px; bord
 
 /* layar pemuatan */
 .loader { position: absolute; inset: 0; z-index: 40; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; padding: 36px var(--pad); background: var(--paper); transition: opacity 900ms var(--ease), visibility 0s 900ms; }
-.boutique[data-phase="entering"] .loader, .boutique[data-phase="ready"] .loader { opacity: 0; visibility: hidden; }
+.boutique[data-phase="outside"] .loader, .boutique[data-phase="entering"] .loader, .boutique[data-phase="ready"] .loader { opacity: 0; visibility: hidden; }
 .loader__brand img { height: 64px; width: auto; }
 .loader__mid { align-self: center; display: grid; justify-items: center; gap: 14px; text-align: center; }
 .loader__title { font: 400 clamp(28px, 3.4vw, 46px)/1.15 var(--serif); }
