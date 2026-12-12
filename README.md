@@ -30,6 +30,7 @@ Semuanya berjalan di browser (WebGL), tanpa plugin dan tanpa akun.
 
 | | |
 |---|---|
+| **Tampak luar rumah** | Situs membuka di depan rumah modern dengan etalase mukena; klik pintu (atau *Enter the boutique*), pintu terbuka dan kamera berjalan masuk. |
 | **Butik virtual** | Ruang 3D layar penuh: lantai marmer, tembok plester, tirai, lampu kristal, cermin lengkung yang memantulkan ruangan, ruang duduk, dan jendela yang menghadap taman dengan masjid. Berjalan dengan **WASD** dan seret untuk melihat sekitar. |
 | **Lima stasiun kamera** | The Salon, Lace & Print, Solids, The Lounge, The Garden, berpindah mulus dengan satu klik. |
 | **Suasana cahaya** | Day, Sunset, Evening, atau Auto. Langit, matahari, dan lampu ruangan ikut berubah. |

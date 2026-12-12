@@ -6,6 +6,8 @@ import * as THREE from "three";
 import ProductInfo from "@/components/ProductInfo";
 import TurnViewer from "@/components/TurnViewer";
 import { atmosphereNow, createBoutique, createWalker, FIGURE_IDS, STATIONS, type Atmosphere, type StationId } from "@/lib/boutique";
+import { createExterior } from "@/lib/exterior";
+import { createPost } from "@/lib/post";
 import { findProduct } from "@/lib/products";
 
 type Engine = ReturnType<typeof createBoutique>;
@@ -20,6 +22,21 @@ const MAX_FRAME_DT = 0.05;
 const PIN_MAX_DISTANCE = 13;
 // durasi animasi masuk setelah selesai dimuat (ms)
 const ENTER_DURATION = 900;
+
+// sudah pernah masuk lewat pintu: kembali ke Home dari halaman lain langsung di dalam butik.
+// Muat ulang atau kunjungan baru dimulai dari luar lagi.
+let visited = false;
+const ENTERED_KEY = "nayyara:masuk";
+function alreadyInside() {
+  if (visited) return true;
+  // menu atas memuat halaman penuh, jadi tanda di memori hilang; cek sessionStorage dan asal halaman
+  try {
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    return sessionStorage.getItem(ENTERED_KEY) === "1" && nav?.type !== "reload" && document.referrer.startsWith(location.origin);
+  } catch {
+    return false;
+  }
+}
 
 // logo di layar loading
 // eslint-disable-next-line @next/next/no-img-element
@@ -37,10 +54,13 @@ const ATMOS: { id: Atmosphere | "auto"; label: string; icon: string }[] = [
 export default function Boutique() {
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<Engine | null>(null);
+  const postRef = useRef<ReturnType<typeof createPost> | null>(null);
   const walkerRef = useRef<ReturnType<typeof createWalker> | null>(null);
   const pinsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const [progress, setProgress] = useState(0);
-  const [phase, setPhase] = useState<"loading" | "entering" | "ready" | "failed">("loading");
+  const [phase, setPhase] = useState<"loading" | "outside" | "entering" | "ready" | "failed">("loading");
+  const enterRef = useRef<() => void>(() => {});
+  const veilRef = useRef<HTMLDivElement>(null);
   const [station, setStation] = useState<StationId>("salon");
   const [atmos, setAtmos] = useState<Atmosphere | "auto">("pagi");
   const [open, setOpen] = useState<{ index: number; product: string } | null>(null);
@@ -67,19 +87,81 @@ export default function Boutique() {
     renderer.debug.onShaderError = () => setPhase("failed");
     mount.appendChild(renderer.domElement);
 
+    // tampak luar; dibuang setelah pengunjung masuk
+    let outside: ReturnType<typeof createExterior> | null = null;
+    let outsidePost: ReturnType<typeof createPost> | null = null;
+    let alive = true;
+    let inside = false;     // butik (dalam) sedang ditampilkan
+
+    let interiorReady = false;
+    let leaving = false;
+    let loadInterior = () => {};
+    const porchShown = new Promise<void>((resolve) => (loadInterior = resolve));
+
     // scene butik (geometri, material, lampu, bayangan ada di lib/boutique.ts)
     const engine = createBoutique(renderer, {
       onProgress: (r) => setProgress(r),
       onReady: () => {
+        interiorReady = true;
+        if (!inside || !alive) return; // masih di depan rumah: tunggu pengunjung masuk
         setPhase("entering");
-        setTimeout(() => setPhase("ready"), ENTER_DURATION);
+        setTimeout(() => {
+          setPhase("ready");
+          postRef.current?.arm();
+        }, ENTER_DURATION);
       },
       onError: (err) => {
         console.warn("[butik] gagal dimuat", err);
         setPhase("failed");
       },
-    });
+    }, porchShown);
     engineRef.current = engine;
+
+    // post-processing (AO, bloom, vinyet); bila lambat, dimatikan otomatis
+    const post = createPost(renderer, engine.scene, camera);
+    postRef.current = post;
+
+    inside = alreadyInside();
+    if (!inside) {
+      outside = createExterior(renderer);
+      outsidePost = createPost(renderer, outside.scene, outside.camera);
+      // pintu depan tampil dulu, baru isi butik diunduh di belakang layar
+      void outside.ready.catch((e) => console.warn("[butik] tampak luar tidak lengkap", e)).then(() => {
+        if (!alive) return;
+        if (!leaving && !inside) setPhase("outside");
+        loadInterior();
+      });
+    } else loadInterior();
+    const dropOutside = () => {
+      outsidePost?.dispose();
+      outside?.dispose();
+      outside = null;
+      outsidePost = null;
+    };
+    // buka pintu, berjalan masuk, tutup layar sebentar, lalu tampilkan butik
+    const enter = () => {
+      if (!outside || leaving) return;
+      leaving = true;
+      setPhase("entering");
+      if (veilRef.current) veilRef.current.dataset.on = "1";
+      outside.enter(() => {
+        if (!alive) return;
+        inside = true;
+        visited = true;
+        try {
+          sessionStorage.setItem(ENTERED_KEY, "1");
+        } catch {
+          // penyimpanan diblokir: tidak apa-apa, tampak luar saja muncul lagi
+        }
+        dropOutside();
+        mount.style.cursor = "";
+        if (veilRef.current) veilRef.current.dataset.on = "0";
+        if (!interiorReady) return setPhase("loading"); // isi butik belum selesai: layar muat sebentar
+        setPhase("ready");
+        post.arm();
+      });
+    };
+    enterRef.current = enter;
 
     // kamera berjalan, mulai di stasiun pertama
     const walker = createWalker(camera);
@@ -90,9 +172,12 @@ export default function Boutique() {
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = mount;
       renderer.setSize(w, h);
+      post.setSize(w, h, renderer.getPixelRatio());
       camera.aspect = w / h;
       camera.fov = w / h < CAMERA.portraitBelowAspect ? CAMERA.portraitFov : CAMERA.fov;
       camera.updateProjectionMatrix();
+      outside?.resize(w, h);
+      outsidePost?.setSize(w, h, renderer.getPixelRatio());
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -100,11 +185,25 @@ export default function Boutique() {
 
     // drag untuk melihat sekeliling
     let drag: { x: number; y: number } | null = null;
+    const ndc = (e: PointerEvent) => {
+      const r = mount.getBoundingClientRect();
+      return [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2] as const;
+    };
     const down = (e: PointerEvent) => {
+      if (!inside) {
+        if (outside?.hitsDoor(...ndc(e))) enter();
+        return;
+      }
       drag = { x: e.clientX, y: e.clientY };
       mount.setPointerCapture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
+      if (!inside && outside) {
+        const [x, y] = ndc(e);
+        outside.point(x, y);
+        mount.style.cursor = outside.hitsDoor(x, y) ? "pointer" : "default";
+        return;
+      }
       if (!drag) return;
       walker.look(e.clientX - drag.x, e.clientY - drag.y);
       drag = { x: e.clientX, y: e.clientY };
@@ -117,7 +216,7 @@ export default function Boutique() {
     // keyboard untuk berjalan, kecuali saat mengetik atau dialog terbuka
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName));
     const keydown = (e: KeyboardEvent) => {
-      if (typing(e.target) || dialogRef.current?.open || e.metaKey || e.ctrlKey) return;
+      if (!inside || typing(e.target) || dialogRef.current?.open || e.metaKey || e.ctrlKey) return;
       if (walker.key(e.key, true)) e.preventDefault();
     };
     const keyup = (e: KeyboardEvent) => walker.key(e.key, false);
@@ -134,8 +233,12 @@ export default function Boutique() {
       // dialog produk menutupi butik dan punya renderer sendiri, jadi butik tidak perlu dirender
       if (dialogRef.current?.open) return;
       walker.update(dt);
-      engine.tick(dt);
-      renderer.render(engine.scene, camera);
+      engine.tick(dt); // tetap jalan saat di luar, supaya cermin dan probe cahaya sudah siap ketika masuk
+      if (!inside && outside) {
+        outside.tick(dt); // bisa berakhir dengan masuk ke butik (tampak luar dibuang)
+        if (!inside) return outsidePost?.render(dt);
+      }
+      post.render(dt);
       // penanda "+" mengikuti dada tiap manekin
       const { clientWidth: w, clientHeight: h } = mount;
       engine.figures.forEach((f, i) => {
@@ -165,6 +268,10 @@ export default function Boutique() {
       window.removeEventListener("keyup", keyup);
       window.removeEventListener("blur", walker.clearKeys);
       renderer.setAnimationLoop(null);
+      alive = false;
+      dropOutside();
+      post.dispose();
+      postRef.current = null;
       engine.dispose();
       engineRef.current = null;
       renderer.dispose();
@@ -264,7 +371,19 @@ export default function Boutique() {
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>
       </button>
 
-      <div className="loader" aria-hidden={phase === "ready"} role="status">
+      {phase === "outside" && (
+        <div className="porch">
+          <p className="kicker">Nayyara · Simplicity Choice</p>
+          <h1 className="porch__title">Welcome home.</h1>
+          <button type="button" className="btn btn--dark" onClick={() => enterRef.current()}>
+            Enter the boutique <span aria-hidden="true">→</span>
+          </button>
+          <p className="porch__hint">or click the front door</p>
+        </div>
+      )}
+      <div ref={veilRef} className="veil" aria-hidden="true" data-on="0" />
+
+      <div className="loader" aria-hidden={phase !== "loading" && phase !== "failed"} role="status">
         <div className="loader__brand">
           {LOADER_LOGO}
         </div>

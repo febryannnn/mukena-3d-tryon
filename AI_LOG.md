@@ -25,3 +25,9 @@
 - 2026-12-08: dicoba bentuk telekung dari garis siluet foto (versi B) untuk menggantikan simulasi kain. Pemilik proyek memilih versi simulasi kain (versi A), sehingga dipulihkan. Cadangan versi B ada di `generated-assets/mukena/versi-b/`.
 
 - 2026-12-08: tiga mukena pose baru dari foto rujukan (taupe bunga, rose berumbai, lavender pita) lewat `scripts/mukena_textures_pose.py` dan `scripts/build_mukena_pose.py` (simulasi kain; panel yang tersampir di lengan dan rumbai dibuat dengan geometri). Keluaran `public/models/wanita-{taupe,rose,lavender}.glb`, dipasang di katalog sebagai Misty Blossom, Rose Ruffle, dan Lavender Ribbon (katalog jadi 15 produk).
+
+- 2026-12-12: butik dibuat lebih realistis (tetap bergaya modern): `lib/post.ts` (post-processing: ambient occlusion GTAO, bloom halus, vinyet dan grain; turun kualitas otomatis bila lambat; `?fx=off|noao|force` untuk menguji), `lib/boutique.ts` (probe cahaya: ruangan dipotret lalu dipakai sebagai pantulan dan cahaya sekitar, `PROBE_GAIN`), `components/Boutique.tsx`. Repo rujukan (virtual-museum-tour-threejs) dibaca: ternyata kesan nyatanya ada di model `.glb` buatan luar, bukan di kode, jadi yang ditiru hanya tekniknya. Dibandingkan sebelum dan sesudah di browser (Day, Sunset, Evening).
+
+- 2026-12-12: tampak luar rumah modern sebelum masuk butik (`lib/exterior.ts`, `components/Boutique.tsx`, `app/globals.css`): fasad, etalase dari gambar katalog, taman, pintu yang terbuka saat diklik. Diuji di Chrome tanpa jendela (desktop dan lebar ponsel), termasuk kembali dari halaman lain.
+
+- 2026-12-12: pemuatan diringankan: tampak luar tampil dulu lalu isi butik diunduh di belakang layar, langit HDR memakai `garden_1k.hdr` (1,7 MB, dulu 6,8 MB), model dan tekstur di-cache browser di produksi (`next.config.ts`). Percobaan bake lightmap Blender untuk seluruh ruang dibatalkan karena terlalu berat.

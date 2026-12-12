@@ -22,7 +22,7 @@ const ROOM_CENTER_Z = (ROOM.windowZ + ROOM.entranceZ) / 2;
 // path tekstur dan HDR
 const TEXTURE_PATHS = {
   interior: (name: string, map: string, res: string) => `/textures/interior/${name}_${map}_${res}.webp`,
-  daySkyHdr: "/textures/garden_2k.hdr",
+  daySkyHdr: "/textures/garden_1k.hdr",
   logo: "/brand/nayyara-logo-clear.png",
 };
 
@@ -143,6 +143,8 @@ const LOOKS: Record<Atmosphere, Look> = {
 };
 // kecepatan peralihan suasana dan jeda sebelum cermin dirender ulang (ms)
 const ATMOSPHERE_EASE = 2.5;
+// seberapa kuat probe cahaya ruangan dipakai sebagai cahaya sekitar (cahaya langsung sudah ada di dalamnya)
+const PROBE_GAIN = 0.8;
 const MIRROR_REFRESH_DELAY = 2200;
 
 // perabot Poly Haven: model, posisi lantai (x, z), rotasi Y, skala, tinggi alas y
@@ -367,7 +369,8 @@ export type BoutiqueEvents = {
 };
 
 // bangun seluruh butik: scene, material, mesh, lampu, bayangan, suasana, dan muatan async
-export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEvents) {
+// after: isi butik (langit, perabot, manekin) baru diunduh setelah janji ini selesai, supaya tampak luar muncul dulu
+export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEvents, after: Promise<unknown> = Promise.resolve()) {
   const W = ROOM.halfWidth;
   const H = ROOM.height;
   const Z0 = ROOM.windowZ;
@@ -662,6 +665,9 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
     f.rotation.y = -sx * (Math.PI / 2);
   }
   let cubeDirty = 2;
+  let probeRT: THREE.WebGLRenderTarget | null = null;
+  let probeGain = 1;
+  own({ dispose: () => probeRT?.dispose() });
   let ready = false;
 
   // lampu dinding emas di tembok samping (sisi kiri depan tertutup lemari)
@@ -777,7 +783,7 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
     sun.color.copy(sunColor);
     sun.intensity = cur.sunI;
     sun.position.copy(sunPos);
-    scene.environmentIntensity = cur.env;
+    scene.environmentIntensity = cur.env * probeGain;
     hemi.intensity = 0.15 + cur.env * 0.55;
     renderer.toneMappingExposure = cur.exposure;
     for (const s of spots) s.intensity = cur.lamps * LAMP_STRENGTH.spot;
@@ -788,7 +794,17 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
     mosque.setNight(cur.night);
     if (cubeDirty > 0 && ready) {
       cubeDirty--;
+      // probe cahaya: ruangan dipotret dari tengah (dengan environment generik), hasilnya menjadi pantulan dan cahaya
+      // pantulan untuk semua bahan, jadi warna krem tembok dan hijau taman ikut memantul seperti di ruang nyata
+      scene.environment = roomEnv;
+      scene.environmentIntensity = cur.env; // tanpa gain, supaya pemotretan tidak ikut terkuadratkan
       cubeCam.update(renderer, scene);
+      const next = pmrem.fromCubemap(cubeRT.texture);
+      probeRT?.dispose();
+      probeRT = next;
+      scene.environment = next.texture;
+      probeGain = PROBE_GAIN;
+      scene.environmentIntensity = cur.env * probeGain;
     }
   };
   setAtmosphere("pagi", true);
@@ -808,7 +824,7 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
   const step = () => events.onProgress(++done / total);
 
   // langit pagi HDR
-  const sky = new HDRLoader().loadAsync(TEXTURE_PATHS.daySkyHdr).then((hdr) => {
+  const sky = after.then(() => new HDRLoader().loadAsync(TEXTURE_PATHS.daySkyHdr)).then((hdr) => {
     if (disposed) return hdr.dispose();
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     own(hdr);
@@ -820,6 +836,7 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
 
   // perabot Poly Haven, lampu kristal, lentera, dan pagar semak
   const furniture = (async () => {
+    await after;
     const place = async (name: string, x: number, z: number, ry = 0, s = 1, y = 0) => {
       const o = await envModel(name);
       o.position.set(x, y, z);
@@ -869,6 +886,7 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
   // lima manekin dengan mukena awalnya
   const mannequins = Promise.all(
     figures.map(async (f) => {
+      await after;
       const m = await loadMukena({ anisotropy: renderer.capabilities.getMaxAnisotropy() });
       await m.setVariant(f.product);
       if (disposed) return m.dispose();
