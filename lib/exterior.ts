@@ -13,10 +13,10 @@ const VIEW = { fov: 42, halfWidth: 7.6, minDistance: 14.5, maxDistance: 27, eye:
 const SKY = { url: "/textures/garden_1k.hdr", rotation: -1.494, intensity: 0.75, blur: 0.02 };
 const DISPLAY = [
   // etalase di balik kaca: gambar mukena (berlatar transparan), x tengah
-  { still: "renda-sage", x: -5.0 },
-  { still: "batik-sogan", x: -3.2 },
-  { still: "rose-rumbai", x: 3.3 },
-  { still: "pita-lavender", x: 5.0 },
+  { still: "bassamah-sage", x: -5.0 },
+  { still: "mazaya-original", x: -3.2 },
+  { still: "tazzana-maroon", x: 3.3 },
+  { still: "daniyah-navy", x: 5.0 },
 ];
 
 function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat: [number, number] = [1, 1]) {

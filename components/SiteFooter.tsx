@@ -3,6 +3,7 @@
 import Link from "next/link";
 /* eslint-disable @next/next/no-img-element */
 import { usePathname } from "next/navigation";
+import { MOTIFS } from "@/lib/motifs";
 import { SITE } from "@/lib/site";
 
 export default function SiteFooter() {
@@ -12,7 +13,7 @@ export default function SiteFooter() {
       <div className="site-foot__top">
         <div>
           <img src="/brand/nayyara-logo-clear.png" alt="Nayyara, Simplicity Choice" width={120} height={62} />
-          <p className="site-foot__lede">Two-piece mukena in fifteen colours and prints. Shown in a virtual boutique, sold through {SITE.shop} on Shopee.</p>
+          <p className="site-foot__lede">Two-piece mukena in five prints, each in six colours. Shown in a virtual boutique, sold through {SITE.shop} on Shopee.</p>
         </div>
         <nav aria-label="Footer">
           <p className="kicker">Explore</p>
@@ -22,10 +23,9 @@ export default function SiteFooter() {
         </nav>
         <nav aria-label="Collection">
           <p className="kicker">Collection</p>
-          <Link href="/produk/renda-sage">Sage Lace</Link>
-          <Link href="/produk/bordir-khaki">Khaki Eyelet</Link>
-          <Link href="/produk/pita-abu">Grey Ribbon</Link>
-          <Link href="/produk/maroon">Maroon</Link>
+          {MOTIFS.map((m) => (
+            <Link key={m.id} href={`/produk/${m.id}-${m.colours[0].id}`}>{m.label}</Link>
+          ))}
         </nav>
       </div>
       <div className="site-foot__legal">

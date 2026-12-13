@@ -9,7 +9,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/produk/[id]">): Promise<Metadata> {
   const { id } = await params;
-  return { title: findProduct(id)?.name ?? "Product" };
+  return { title: findProduct(id)?.fullName ?? "Product" };
 }
 
 export default async function ProductPage({ params }: PageProps<"/produk/[id]">) {
