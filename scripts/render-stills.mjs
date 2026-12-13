@@ -2,7 +2,7 @@
 //   npm run build && npm run start -- -p 3111     (di terminal lain)
 //   node scripts/render-stills.mjs http://localhost:3111
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -13,16 +13,15 @@ mkdirSync(out, { recursive: true });
 const chrome = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 if (!existsSync(chrome)) throw new Error("Chrome tidak ditemukan; set variabel CHROME");
 
-const variants = JSON.parse(readFileSync(join(root, "public/textures/variants.json"), "utf8")).variants.map((v) => v.id);
-const shots = [
-  ...[...variants, "batik-sogan", "taupe-bunga", "rose-rumbai", "pita-lavender"].map((v) => [v, "penuh"]),
-  ["renda-sage", "wajah"],
-  ["bordir-khaki", "renda"],
-  ["pita-abu", "kain"],
-  ["pita-abu", "samping"],
-  ["border-taupe", "samping"],
-  ["maroon", "samping"],
-];
+// satu foto "penuh" untuk tiap warna di katalog, plus potret dekat yang dipakai halaman katalog dan kartu berbagi
+const { motifs, shapes } = JSON.parse(readFileSync(join(root, "lib/motifs.config.json"), "utf8"));
+// pose tiap kartu: warna pertama memakai pose bawaan motifnya, warna berikutnya bergeser satu pose
+// (aturan yang sama dengan poseOf di lib/motifs.ts)
+const products = motifs.flatMap((m) => {
+  const home = Math.max(0, shapes.findIndex((s) => s.id === m.shape));
+  return m.colours.map((c, i) => [`${m.id}-${c.id}`, shapes[(home + i) % shapes.length].id]);
+});
+const shots = [...products.map(([p, pose]) => [p, "penuh", pose]), ["bassamah-original", "wajah", "lavender"]];
 
 const profile = mkdtempSync(join(tmpdir(), "stills-"));
 const proc = spawn(chrome, ["--headless=new", "--remote-debugging-port=9333", `--user-data-dir=${profile}`, "--use-angle=metal", "--ignore-gpu-blocklist", "about:blank"], { stdio: "ignore" });
@@ -51,10 +50,18 @@ try {
   };
   await send("Page.navigate", { url: `${base}/render` });
   for (let i = 0; i < 80 && !(await evaluate("!!window.__shot").catch(() => false)); i++) await sleep(250);
-  for (const [variant, view] of shots) {
-    const url = await evaluate(`window.__shot(${JSON.stringify(variant)}, ${JSON.stringify(view)})`);
+  for (const [variant, view, pose] of shots) {
+    const url = await evaluate(`window.__shot(${JSON.stringify(variant)}, ${JSON.stringify(view)}, ${JSON.stringify(pose)})`);
     writeFileSync(join(out, `${variant}-${view}.webp`), Buffer.from(url.split(",")[1], "base64"));
     console.log(`${variant}-${view}.webp`);
+  }
+  // buang gambar katalog produk lama yang sudah tidak ada di daftar
+  const keep = new Set(shots.map(([v, s]) => `${v}-${s}.webp`));
+  for (const f of readdirSync(out)) {
+    if (f.endsWith(".webp") && !keep.has(f)) {
+      rmSync(join(out, f));
+      console.log(`dibuang: ${f}`);
+    }
   }
   ws.close();
 } finally {
