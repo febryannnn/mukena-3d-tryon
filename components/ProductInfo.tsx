@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useSelection } from "@/components/Selection";
-import { findProduct, PRODUCTS } from "@/lib/products";
+import { SHAPES } from "@/lib/motifs";
+import { coloursOf, findProduct, PRODUCTS } from "@/lib/products";
 
 // Isi panel produk (dipakai di jendela produk butik dan halaman produk): nama, warna, tombol pilihan, rincian.
-export default function ProductInfo({ id, onChange, headingTag = "h2", pageLink = true }: { id: string; onChange: (id: string) => void; headingTag?: "h1" | "h2"; pageLink?: boolean }) {
+// Bulatan warna hanya berisi warna dari motif yang sedang dibuka, jadi berpindah warna tidak mengganti motif.
+export default function ProductInfo({ id, onChange, shape, onShape, headingTag = "h2", pageLink = true }: { id: string; onChange: (id: string) => void; shape?: string; onShape?: (shape: string) => void; headingTag?: "h1" | "h2"; pageLink?: boolean }) {
   const p = findProduct(id) ?? PRODUCTS[0];
+  const colours = coloursOf(p.id);
   const { has, toggle, setOpen } = useSelection();
   const chosen = has(p.id);
   const Heading = headingTag;
@@ -23,13 +26,29 @@ export default function ProductInfo({ id, onChange, headingTag = "h2", pageLink 
         <span className="info__label">Colour</span>
         <span className="info__value">{p.name}</span>
       </div>
-      <div className="swatches" role="group" aria-label="Colours and prints">
-        {PRODUCTS.map((x) => (
+      <div className="swatches" role="group" aria-label={`${p.series} colours`}>
+        {colours.map((x) => (
           <button key={x.id} type="button" className="swatch" title={x.name} aria-label={x.name} aria-pressed={x.id === p.id} onClick={() => onChange(x.id)}>
             <span style={{ background: x.swatch }} />
           </button>
         ))}
       </div>
+
+      {onShape && (
+        <>
+          <div className="info__row">
+            <span className="info__label">Pose</span>
+            <span className="info__value">{SHAPES.find((x) => x.id === shape)?.label}</span>
+          </div>
+          <div className="poses" role="group" aria-label="Poses">
+            {SHAPES.map((x) => (
+              <button key={x.id} type="button" className="chip" aria-pressed={x.id === shape} onClick={() => onShape(x.id)}>
+                {x.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <button type="button" className="btn btn--dark btn--block info__cta" aria-pressed={chosen} onClick={() => (chosen ? setOpen(true) : toggle(p.id))}>
         {chosen ? "In your selection · view" : "Add to selection"}

@@ -13,17 +13,17 @@ const SHADOW_MAP_SIZE = 1024;
 const MAX_PIXEL_RATIO = 2;
 
 // mukena berdiri di latar krem panel produk; drag untuk memutar 360°
-export default function TurnViewer({ variant }: { variant: string }) {
+export default function TurnViewer({ variant, pose }: { variant: string; pose: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const mukenaRef = useRef<Mukena | null>(null);
-  const variantRef = useRef(variant);
+  const variantRef = useRef({ variant, pose });
   const [ready, setReady] = useState(false);
 
   // kain berganti tanpa memuat ulang model
   useEffect(() => {
-    variantRef.current = variant;
-    void mukenaRef.current?.setVariant(variant);
-  }, [variant]);
+    variantRef.current = { variant, pose };
+    void mukenaRef.current?.setVariant(variant, pose);
+  }, [variant, pose]);
 
   useEffect(() => {
     const mount = ref.current;
@@ -50,7 +50,7 @@ export default function TurnViewer({ variant }: { variant: string }) {
     // muat model mukena
     loadMukena({ anisotropy: renderer.capabilities.getMaxAnisotropy() })
       .then(async (m) => {
-        await m.setVariant(variantRef.current);
+        await m.setVariant(variantRef.current.variant, variantRef.current.pose);
         if (disposed) return m.dispose();
         mukenaRef.current = m;
         studio.scene.add(m.group);

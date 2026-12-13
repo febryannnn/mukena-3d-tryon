@@ -23,18 +23,18 @@ const KEY_SHADOW = { mapSize: 2048, left: -3, right: 3, top: 3.5, bottom: -1.5, 
 const POOL_LIGHT = { color: 0xffd9ae, angle: 0.55, penumbra: 1, decay: 1.6, position: [-3.4, 2.6, 3.4] as const, target: [-0.6, 1.4, -2.7] as const };
 
 // penampil 3D halaman produk: model di panggung photoshoot (lib/stage.ts), bisa diputar dan di-zoom
-export default function MukenaScene({ variant, setId, perabot }: { variant: string; setId: SetId; perabot: boolean }) {
+export default function MukenaScene({ variant, pose, setId, perabot }: { variant: string; pose: string; setId: SetId; perabot: boolean }) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const stateRef = useRef({ variant, setId, perabot });
+  const stateRef = useRef({ variant, pose, setId, perabot });
   const applyRef = useRef<(() => void) | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [progress, setProgress] = useState(0);
 
   // pilihan kain/set/perabot berubah: terapkan ke scene yang sudah ada
   useEffect(() => {
-    stateRef.current = { variant, setId, perabot };
+    stateRef.current = { variant, pose, setId, perabot };
     applyRef.current?.();
-  }, [variant, setId, perabot]);
+  }, [variant, pose, setId, perabot]);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -98,7 +98,7 @@ export default function MukenaScene({ variant, setId, perabot }: { variant: stri
     let mukena: Mukena | null = null;
     let disposed = false;
     const apply = () => {
-      const { variant: v, setId: id, perabot: pb } = stateRef.current;
+      const { variant: v, pose: ps, setId: id, perabot: pb } = stateRef.current;
       if (stageId !== id) {
         if (stage) {
           scene.remove(stage.group);
@@ -124,7 +124,7 @@ export default function MukenaScene({ variant, setId, perabot }: { variant: stri
         mount.parentElement?.style.setProperty("--vignette", String(look.vignette));
       }
       if (stage) stage.props.visible = pb;
-      void mukena?.setVariant(v).catch((err) => console.warn("[penampil] kain gagal dimuat", err));
+      void mukena?.setVariant(v, ps).catch((err) => console.warn("[penampil] kain gagal dimuat", err));
     };
     applyRef.current = apply;
     apply();
@@ -132,7 +132,7 @@ export default function MukenaScene({ variant, setId, perabot }: { variant: stri
     // muat model mukena dengan progres
     loadMukena({ anisotropy: renderer.capabilities.getMaxAnisotropy(), onProgress: (r) => !disposed && setProgress(r) })
       .then(async (m) => {
-        await m.setVariant(stateRef.current.variant);
+        await m.setVariant(stateRef.current.variant, stateRef.current.pose);
         if (disposed) return m.dispose();
         mukena = m;
         scene.add(m.group);

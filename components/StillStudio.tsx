@@ -22,11 +22,12 @@ const WEBP_QUALITY = 0.92;
 
 declare global {
   interface Window {
-    __shot?: (variant: string, view: View) => Promise<string>;
+    __shot?: (variant: string, view: View, pose?: string) => Promise<string>;
   }
 }
 
-// halaman /render: window.__shot(varian, sudut) memotret model jadi data URL WebP (dipakai scripts/render-stills.mjs)
+// halaman /render: window.__shot(produk, sudut, pose?) memotret model jadi data URL WebP (dipakai scripts/render-stills.mjs).
+// pose boleh dikosongkan; bawaannya pose asli produk itu.
 export default function StillStudio() {
   useEffect(() => {
     // renderer transparan yang menyimpan isi canvas supaya bisa dibaca toDataURL
@@ -34,14 +35,14 @@ export default function StillStudio() {
     // scene studio tiga titik
     const studio = createStudio(renderer, SHADOW_MAP_SIZE);
     let model: Promise<Mukena> | null = null;
-    window.__shot = async (variant, view) => {
+    window.__shot = async (variant, view, pose) => {
       // model dimuat sekali pada foto pertama
       model ??= loadMukena({ anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((m) => {
         studio.scene.add(m.group);
         return m;
       });
       const m = await model;
-      await m.setVariant(variant);
+      await m.setVariant(variant, pose);
       const v = VIEWS[view];
       renderer.setSize(v.w, v.h, false);
       renderer.setClearColor(PAGE_BACKGROUND, v.ground ? 1 : 0);

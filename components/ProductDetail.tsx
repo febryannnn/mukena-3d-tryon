@@ -10,6 +10,7 @@ import { SETS, type SetId } from "@/lib/stage";
 // Halaman produk: panggung foto 3D di kiri, panel keterangan di kanan (gaya yang sama dengan jendela produk di butik).
 export default function ProductDetail({ id }: { id: string }) {
   const [current, setCurrent] = useState(id);
+  const [pose, setPose] = useState(() => findProduct(id)?.pose ?? PRODUCTS[0].pose);
   const [setId, setSetId] = useState<SetId>("butik");
   const [perabot, setPerabot] = useState(true);
   const product = findProduct(current) ?? PRODUCTS[0];
@@ -22,7 +23,7 @@ export default function ProductDetail({ id }: { id: string }) {
   return (
     <div className="pdp">
       <div className="pdp__stage">
-        <MukenaScene variant={current} setId={setId} perabot={perabot} />
+        <MukenaScene variant={current} pose={pose} setId={setId} perabot={perabot} />
         <div className="pdp__tools" role="group" aria-label="Backdrop">
           {SETS.map((s) => (
             <button key={s.id} type="button" className="chip" aria-pressed={setId === s.id} onClick={() => setSetId(s.id)}>
@@ -37,7 +38,7 @@ export default function ProductDetail({ id }: { id: string }) {
         </p>
       </div>
       <aside className="pdp__panel">
-        <ProductInfo id={product.id} onChange={choose} headingTag="h1" pageLink={false} />
+        <ProductInfo id={product.id} onChange={choose} shape={pose} onShape={setPose} headingTag="h1" pageLink={false} />
       </aside>
     </div>
   );

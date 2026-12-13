@@ -44,21 +44,22 @@ const PLASTER_REPEAT = {
 // stasiun kamera: teks keterangan dan posisi/arah pandang
 export const STATIONS = [
   { id: "salon", label: "The Salon", kicker: "01 — The Salon", title: "Every piece tells a story.", body: "Tap a marker to take a closer look.", view: { pos: [0.2, 1.65, 9.0], look: [0, 1.3, -1.5] } },
-  { id: "renda", label: "Lace & Print", kicker: "02 — Lace & Print", title: "Made to be seen up close.", body: "Tulle lace and a scattered ribbon print.", view: { pos: [-1.1, 1.55, 3.1], look: [-4.4, 1.2, -1.2] } },
-  { id: "polos", label: "Solids", kicker: "03 — Solids", title: "Quiet colour, every day.", body: "Maroon and navy, finished with ivory lace.", view: { pos: [1.1, 1.55, 3.1], look: [4.4, 1.2, -1.2] } },
+  { id: "renda", label: "The Prints", kicker: "02 — The Prints", title: "Made to be seen up close.", body: "Bassamah and Chandani, flower by flower.", view: { pos: [-1.1, 1.55, 3.1], look: [-4.4, 1.2, -1.2] } },
+  { id: "polos", label: "Plain & Print", kicker: "03 — Plain & Print", title: "Quiet colour, every day.", body: "Tazzana plain beside Daniyah in navy.", view: { pos: [1.1, 1.55, 3.1], look: [4.4, 1.2, -1.2] } },
   { id: "duduk", label: "The Lounge", kicker: "04 — The Lounge", title: "Take a seat. Take your time.", body: "Settle in beneath the crystal chandelier.", view: { pos: [-0.6, 1.7, 2.0], look: [4.6, 1.85, 6.6] } },
   { id: "taman", label: "The Garden", kicker: "05 — The Garden", title: "A window onto the mosque.", body: "See it by day, at sunset or after dark.", view: { pos: [0, 1.6, -4.4], look: [0, 3.2, -40] } },
 ] as const satisfies readonly { id: string; label: string; kicker: string; title: string; body: string; view: View }[];
 export type StationId = (typeof STATIONS)[number]["id"];
 
 // manekin: produk awal, posisi lantai (x, z), tinggi alas; alas > 0.2 = alas utama besar
-export const FIGURE_IDS: readonly string[] = ["batik-sogan", "renda-sage", "pita-abu", "maroon", "navy"];
+// satu manekin per motif; id = "<motif>-<warna>" (lihat lib/motifs.config.json)
+export const FIGURE_IDS: readonly string[] = ["mazaya-original", "bassamah-sage", "chandani-peach", "tazzana-maroon", "daniyah-navy"];
 const FIGURES = [
-  { id: "batik-sogan", x: 0, z: -0.6, base: 0.34 },
-  { id: "renda-sage", x: -4.3, z: -2.6, base: 0.12 },
-  { id: "pita-abu", x: -4.3, z: 0.9, base: 0.12 },
-  { id: "maroon", x: 4.3, z: -2.6, base: 0.12 },
-  { id: "navy", x: 4.3, z: 0.9, base: 0.12 },
+  { id: "mazaya-original", x: 0, z: -0.6, base: 0.34 },
+  { id: "bassamah-sage", x: -4.3, z: -2.6, base: 0.12 },
+  { id: "chandani-peach", x: -4.3, z: 0.9, base: 0.12 },
+  { id: "tazzana-maroon", x: 4.3, z: -2.6, base: 0.12 },
+  { id: "daniyah-navy", x: 4.3, z: 0.9, base: 0.12 },
 ];
 // manekin menghadap titik ini (dekat pintu masuk); penanda "+" berada setinggi dada
 const FIGURE_FACE_TOWARD = { x: 0.4, z: 5 };
@@ -78,14 +79,14 @@ const RING_CHANDELIER = { x: 0, drop: 1.25, z: -0.6 };
 // meja bundar dekat pintu dan tumpukan mukena terlipat di atasnya (id produk dari bawah ke atas)
 const ROUND_TABLE = { x: -2.1, z: 4.6 };
 const TABLE_STACKS = [
-  { x: -0.25, z: 0.1, rotY: 0.3, products: ["krem", "abu", "hijau", "floral-pink"] },
-  { x: 0.28, z: -0.18, rotY: -0.4, products: ["navy", "maroon", "floral-ungu"] },
+  { x: -0.25, z: 0.1, rotY: 0.3, products: ["tazzana-broken-white", "chandani-champagne", "bassamah-sage", "mazaya-butter"] },
+  { x: 0.28, z: -0.18, rotY: -0.4, products: ["daniyah-navy", "tazzana-maroon", "chandani-lilac"] },
 ];
 // karpet area duduk dan karpet bundar di bawah meja
 const LOUNGE_RUG = { x: 3.45, z: 5.4, w: 3.6, d: 2.7 };
 const ROUND_RUG = { radius: 1.25 };
 // rak gantung emas di kiri dengan mukena tergantung
-const HANGING_RAIL = { x: -4.85, z: 3.3, length: 1.7, products: ["krem", "abu", "hijau", "floral-pink", "navy", "floral-ungu", "maroon"] };
+const HANGING_RAIL = { x: -4.85, z: 3.3, length: 1.7, products: ["tazzana-broken-white", "bassamah-dusty-pink", "chandani-mint", "mazaya-baby-blue", "daniyah-emerald", "tazzana-navy", "mazaya-burgundy"] };
 // lemari dinding berlampu (kiri belakang pintu): rak setinggi levels, tumpukan kiri/kanan tiap rak
 const SHELF = {
   wallGap: 0.22,
@@ -93,7 +94,14 @@ const SHELF = {
   width: 2.3,
   height: 2.5,
   levels: [0.55, 1.15, 1.75, 2.35],
-  stacks: [["krem", "abu", "renda-sage"], ["navy", "hijau"], ["floral-pink", "floral-ungu", "krem"], ["maroon", "bordir-khaki"], ["abu", "pita-abu", "hijau"], ["floral-ungu", "navy", "krem"]],
+  stacks: [
+    ["tazzana-broken-white", "chandani-sky", "bassamah-dusty-blue"],
+    ["daniyah-black", "tazzana-olive"],
+    ["bassamah-mocha", "mazaya-terracotta", "chandani-peach"],
+    ["daniyah-maroon", "mazaya-olive"],
+    ["chandani-champagne", "daniyah-cream", "bassamah-navy"],
+    ["mazaya-butter", "tazzana-black", "chandani-lilac"],
+  ],
 };
 // cermin lengkung di kedua tembok samping, peta pantulnya dirender sekali oleh CubeCamera
 const MIRRORS = { z: -0.25, cubeCameraPosition: [0, 1.6, -0.3] as const, resolution: 256 };

@@ -1,0 +1,491 @@
+{
+  "_": "Satu sumber data motif asli toko dan bentuk/pose mukenanya: dipakai scripts/make_motifs.py (membuat tekstur) dan lib/motifs.ts (katalog web). Ubah di sini, lalu jalankan: python3 scripts/make_motifs.py",
+  "tile_px": 1024,
+  "_shapes": "Bentuk sekaligus pose mukena. fabric: nama bahan -> [bagian tekstur, ukuran kain meter (null = tekstur menutup penuh)]. cut: tepinya dipotong lewat topeng alfa shape-<id>.webp. only: mesh yang hanya tampil bila motifnya memang pemilik bentuk ini (rumbai, pouch, lis, kancing).",
+  "shapes": [
+    {
+      "id": "batik",
+      "label": "Wings open",
+      "model": "wanita-batik",
+      "fabric": {
+        "mat_kain": [
+          "telekung",
+          null
+        ],
+        "mat_rok": [
+          "rok",
+          [
+            1.213,
+            0.997
+          ]
+        ]
+      },
+      "cut": false,
+      "only": [
+        "jalur_depan",
+        "pita_gantung",
+        "pita_gantung.001",
+        "bros"
+      ]
+    },
+    {
+      "id": "taupe",
+      "label": "Draped sleeve",
+      "model": "wanita-taupe",
+      "fabric": {
+        "mat_kain": [
+          "telekung",
+          null
+        ],
+        "mat_rok": [
+          "rok",
+          [
+            1.039,
+            0.993
+          ]
+        ]
+      },
+      "cut": false,
+      "only": [
+        "Sphere",
+        "Sphere.001",
+        "Sphere.002",
+        "Sphere.003"
+      ]
+    },
+    {
+      "id": "pita",
+      "label": "Hands together",
+      "model": "wanita-pita",
+      "fabric": {
+        "mat_kain": [
+          "telekung",
+          null
+        ],
+        "mat_rok": [
+          "rok",
+          [
+            1.213,
+            0.997
+          ]
+        ],
+        "mat_pouch": [
+          "kain",
+          null
+        ]
+      },
+      "cut": true,
+      "only": [
+        "manset_L",
+        "manset_R",
+        "pouch",
+        "pouch_label",
+        "pouch_resleting"
+      ]
+    },
+    {
+      "id": "rose",
+      "label": "Turning",
+      "model": "wanita-rose",
+      "fabric": {
+        "mat_kain": [
+          "telekung",
+          null
+        ],
+        "mat_rok": [
+          "rok",
+          [
+            0.996,
+            0.999
+          ]
+        ],
+        "mat_rumbai": [
+          "rok",
+          [
+            0.876,
+            2.133
+          ]
+        ]
+      },
+      "cut": false,
+      "only": [
+        "rumbai",
+        "serutan",
+        "simpul",
+        "simpul.001",
+        "ekor",
+        "ekor.001"
+      ]
+    },
+    {
+      "id": "lavender",
+      "label": "One wing out",
+      "model": "wanita-lavender",
+      "fabric": {
+        "mat_kain": [
+          "telekung",
+          null
+        ],
+        "mat_rok": [
+          "rok",
+          [
+            1.243,
+            0.99
+          ]
+        ]
+      },
+      "cut": true,
+      "only": [
+        "resleting"
+      ]
+    }
+  ],
+  "motifs": [
+    {
+      "id": "bassamah",
+      "label": "Bassamah",
+      "source": "Bassamah.jpeg",
+      "shape": "lavender",
+      "kind": "print",
+      "motif_m": 0.52,
+      "rough": 0.74,
+      "finish": "Cotton",
+      "tagline": "Bunga kecil tersebar, dengan tepi bergelombang dan satu sayap yang terentang.",
+      "details": [
+        "Motif bunga kecil menyeluruh",
+        "Tepi wajah dan hem bergelombang",
+        "Telekung dan rok satu set"
+      ],
+      "colours": [
+        {
+          "id": "original",
+          "label": "Original",
+          "mode": "keep",
+          "ground": "#f3eee1",
+          "accent": "#b7a7c4",
+          "swatch": "#efe7d8"
+        },
+        {
+          "id": "dusty-pink",
+          "label": "Dusty Pink",
+          "mode": "recolor",
+          "ground": "#ead3d4",
+          "flower": "#a8505f",
+          "accent": "#b98b92",
+          "swatch": "#d9a9ad"
+        },
+        {
+          "id": "sage",
+          "label": "Sage",
+          "mode": "recolor",
+          "ground": "#d3dccd",
+          "flower": "#5f7d63",
+          "accent": "#8fa08c",
+          "swatch": "#aec0a6"
+        },
+        {
+          "id": "dusty-blue",
+          "label": "Dusty Blue",
+          "mode": "recolor",
+          "ground": "#cbd5e1",
+          "flower": "#4a648c",
+          "accent": "#8798b0",
+          "swatch": "#a8b8cd"
+        },
+        {
+          "id": "mocha",
+          "label": "Mocha",
+          "mode": "recolor",
+          "ground": "#d9c7b6",
+          "flower": "#8a5a44",
+          "accent": "#a98f78",
+          "swatch": "#c2a68f"
+        },
+        {
+          "id": "navy",
+          "label": "Navy",
+          "mode": "recolor",
+          "ground": "#2b3656",
+          "flower": "#d9b7c4",
+          "accent": "#55608a",
+          "swatch": "#2b3656"
+        }
+      ]
+    },
+    {
+      "id": "chandani",
+      "label": "Chandani",
+      "source": "Chandani.jpeg",
+      "shape": "taupe",
+      "kind": "print",
+      "motif_m": 0.46,
+      "rough": 0.72,
+      "finish": "Cotton",
+      "tagline": "Bunga halus bergerombol, dengan panel yang tersampir di lengan.",
+      "details": [
+        "Motif bunga halus menyeluruh",
+        "Panel tersampir di lengan",
+        "Kancing emas di depan"
+      ],
+      "colours": [
+        {
+          "id": "original",
+          "label": "Original",
+          "mode": "keep",
+          "ground": "#f6ecec",
+          "accent": "#d2b4b4",
+          "swatch": "#f2e3e2"
+        },
+        {
+          "id": "lilac",
+          "label": "Lilac",
+          "mode": "recolor",
+          "ground": "#e9e2ef",
+          "flower": "#9a82b4",
+          "accent": "#b7a7c4",
+          "swatch": "#cfc2de"
+        },
+        {
+          "id": "peach",
+          "label": "Peach",
+          "mode": "recolor",
+          "ground": "#f8e4d8",
+          "flower": "#d08a6c",
+          "accent": "#d9ad96",
+          "swatch": "#eec5ac"
+        },
+        {
+          "id": "mint",
+          "label": "Mint",
+          "mode": "recolor",
+          "ground": "#e0eee6",
+          "flower": "#6f9c86",
+          "accent": "#9cbdae",
+          "swatch": "#bcd9c9"
+        },
+        {
+          "id": "sky",
+          "label": "Sky",
+          "mode": "recolor",
+          "ground": "#e0eaf3",
+          "flower": "#7896bb",
+          "accent": "#a3b8ce",
+          "swatch": "#bfd2e5"
+        },
+        {
+          "id": "champagne",
+          "label": "Champagne",
+          "mode": "recolor",
+          "ground": "#efe6d4",
+          "flower": "#a68c62",
+          "accent": "#c0ae8c",
+          "swatch": "#ddcdae"
+        }
+      ]
+    },
+    {
+      "id": "daniyah",
+      "label": "Daniyah",
+      "source": "Daniyah.jpeg",
+      "shape": "pita",
+      "kind": "print",
+      "kain": true,
+      "motif_m": 0.5,
+      "rough": 0.72,
+      "finish": "Cotton",
+      "tagline": "Bunga kecil warna-warni di atas warna dasar yang tenang, lengkap dengan pouch.",
+      "details": [
+        "Bunga kecil warna-warni menyeluruh",
+        "Tepi wajah dan belahan depan bergelombang",
+        "Manset dan pouch senada"
+      ],
+      "colours": [
+        {
+          "id": "original",
+          "label": "Original",
+          "mode": "keep",
+          "ground": "#c3b2cb",
+          "accent": "#9c88a8",
+          "swatch": "#c3b2cb"
+        },
+        {
+          "id": "black",
+          "label": "Black",
+          "mode": "ground",
+          "ground": "#1e1c20",
+          "accent": "#4a454d",
+          "swatch": "#1e1c20"
+        },
+        {
+          "id": "navy",
+          "label": "Navy",
+          "mode": "ground",
+          "ground": "#26314f",
+          "accent": "#4f5a78",
+          "swatch": "#26314f"
+        },
+        {
+          "id": "maroon",
+          "label": "Maroon",
+          "mode": "ground",
+          "ground": "#5e2a36",
+          "accent": "#875260",
+          "swatch": "#5e2a36"
+        },
+        {
+          "id": "emerald",
+          "label": "Emerald",
+          "mode": "ground",
+          "ground": "#1f4a41",
+          "accent": "#4a7268",
+          "swatch": "#1f4a41"
+        },
+        {
+          "id": "cream",
+          "label": "Cream",
+          "mode": "ground",
+          "ground": "#e8ddc8",
+          "accent": "#bfb199",
+          "swatch": "#e8ddc8"
+        }
+      ]
+    },
+    {
+      "id": "mazaya",
+      "label": "Mazaya",
+      "source": "Mazaya.jpeg",
+      "shape": "batik",
+      "kind": "print",
+      "motif_m": 0.62,
+      "rough": 0.72,
+      "finish": "Cotton",
+      "tagline": "Rumpun bunga yang lebih besar, dengan cape lebar yang terbuka.",
+      "details": [
+        "Rumpun bunga menyeluruh",
+        "Lis polos di belahan depan",
+        "Cape lebar yang terbuka"
+      ],
+      "colours": [
+        {
+          "id": "original",
+          "label": "Original",
+          "mode": "keep",
+          "ground": "#f6f1e4",
+          "accent": "#d6a79c",
+          "swatch": "#f3e6dc"
+        },
+        {
+          "id": "butter",
+          "label": "Butter",
+          "mode": "recolor",
+          "ground": "#f6ecc4",
+          "flower": "#c98a3a",
+          "accent": "#d2b575",
+          "swatch": "#eedca2"
+        },
+        {
+          "id": "baby-blue",
+          "label": "Baby Blue",
+          "mode": "recolor",
+          "ground": "#d7e6f2",
+          "flower": "#5b7fae",
+          "accent": "#9db6cf",
+          "swatch": "#b9d2e6"
+        },
+        {
+          "id": "terracotta",
+          "label": "Terracotta",
+          "mode": "recolor",
+          "ground": "#b9674c",
+          "flower": "#f4ded0",
+          "accent": "#d49880",
+          "swatch": "#b9674c"
+        },
+        {
+          "id": "olive",
+          "label": "Olive",
+          "mode": "recolor",
+          "ground": "#8a8a5e",
+          "flower": "#f1ead2",
+          "accent": "#aaa87e",
+          "swatch": "#8a8a5e"
+        },
+        {
+          "id": "burgundy",
+          "label": "Burgundy",
+          "mode": "recolor",
+          "ground": "#64202f",
+          "flower": "#efc3c6",
+          "accent": "#92505c",
+          "swatch": "#64202f"
+        }
+      ]
+    },
+    {
+      "id": "tazzana",
+      "label": "Tazzana Polos",
+      "source": "Tazzana-Polos.jpeg",
+      "shape": "rose",
+      "kind": "solid",
+      "motif_m": 0.4,
+      "rough": 0.46,
+      "finish": "Satin",
+      "tagline": "Polos bertekstur lembut, diselesaikan dengan rumbai berkerut.",
+      "details": [
+        "Kain polos tanpa motif",
+        "Rumbai berkerut di sekeliling hem",
+        "Pita serut di belakang kepala"
+      ],
+      "colours": [
+        {
+          "id": "original",
+          "label": "Original",
+          "mode": "solid",
+          "ground": "#a07f72",
+          "accent": "#8b6b5f",
+          "swatch": "#a07f72"
+        },
+        {
+          "id": "black",
+          "label": "Black",
+          "mode": "solid",
+          "ground": "#232124",
+          "accent": "#403d42",
+          "swatch": "#232124"
+        },
+        {
+          "id": "broken-white",
+          "label": "Broken White",
+          "mode": "solid",
+          "ground": "#e6ded0",
+          "accent": "#c6bca9",
+          "swatch": "#e6ded0"
+        },
+        {
+          "id": "maroon",
+          "label": "Maroon",
+          "mode": "solid",
+          "ground": "#6e3440",
+          "accent": "#8d5260",
+          "swatch": "#6e3440"
+        },
+        {
+          "id": "navy",
+          "label": "Navy",
+          "mode": "solid",
+          "ground": "#2e3a5c",
+          "accent": "#4c577a",
+          "swatch": "#2e3a5c"
+        },
+        {
+          "id": "olive",
+          "label": "Olive",
+          "mode": "solid",
+          "ground": "#74754f",
+          "accent": "#919273",
+          "swatch": "#74754f"
+        }
+      ]
+    }
+  ]
+}

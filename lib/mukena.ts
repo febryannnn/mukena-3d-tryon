@@ -1,29 +1,35 @@
 import * as THREE from "three";
 import { loadGLB, prepareMeshes } from "./loadModel";
+import {
+  DEFAULT_MOTIF, findShape, productId, shapeMaskPath, splitProduct, texturePath,
+  type Part, type Shape,
+} from "./motifs";
 import { createStudioEnvironment, finishFabric, toPhysical } from "./stage";
 
-// memuat model mukena (public/models) dan mengganti kainnya; dipakai butik, halaman produk, dan pembuat gambar katalog
-// daftar kain dibaca dari variants.json (dibuat scripts/make_variants.py)
+// memuat model mukena (public/models) dan memasang motif aslinya; dipakai butik, halaman produk,
+// dan pembuat gambar katalog.
+//
+// Bentuk (sekaligus pose) dan motif dipisah: lembar kainnya polos dan memakai pola datar yang sama
+// untuk semua bentuk, jadi motif mana pun bisa ditampilkan dalam pose mana pun tanpa tekstur tambahan.
+// Yang khas per bentuk hanya topeng alfa tepi bergelombang dan ukuran kain roknya.
+// Aksesori khas satu produk (rumbai, pouch, manset, lis depan, kancing) hanya tampil pada motif pemiliknya.
+// Daftar motif, warna, dan bentuk ada di lib/motifs.config.json.
 
-// lokasi berkas model dan daftar kain
-const VARIANTS_JSON = "/textures/variants.json";
-const DEFAULT_POSE = "base";
-const poseModelPath = (pose: string) => `/models/pose-${pose}.glb`;
-const bordirModelPath = (pose: string) => `/models/pose-${pose}-bordir.glb`;
-const ownModelPath = (name: string) => `/models/${name}.glb`;
+const modelPath = (name: string) => `/models/${name}.glb`;
 
-// produk yang punya model wanita ber-rig sendiri (scripts/build_mukena_human.py, build_mukena_pose.py), bukan kain di manekin
-const OWN_MODEL: Record<string, string> = {
-  "batik-sogan": "wanita-batik",
-  "pita-abu": "wanita-pita",
-  "taupe-bunga": "wanita-taupe",
-  "rose-rumbai": "wanita-rose",
-  "pita-lavender": "wanita-lavender",
-};
-
-// bahan kulit manekin dan kilap renda/bordir
-const MANNEQUIN_SKIN = { roughness: 0.55, sheen: 0.25, sheenRoughness: 0.7, sheenColor: 0xffd6c2 };
+// bahan kulit manekin dan kilap jahitan
+const SKIN = { roughness: 0.55, sheen: 0.25, sheenRoughness: 0.7, sheenColor: 0xffd6c2 };
 const TRIM_SHEEN = { sheen: 0.3, sheenRoughness: 0.8 };
+// bahan polos yang ikut berganti warna: diambil dari warna dasar kain atau warna aksen, dikali pengali kecerahan.
+// Lis depan dan pita gantung memakai warna dasar supaya terbaca sebagai kain yang sama, bukan tempelan.
+const TRIM_TINTS: Record<string, { from: "ground" | "accent"; k: number }> = {
+  mat_lis: { from: "ground", k: 0.86 },
+  mat_krem: { from: "ground", k: 0.96 },
+  mat_jahit: { from: "accent", k: 0.72 },
+  mat_tali: { from: "accent", k: 0.86 },
+  mat_gerigi: { from: "accent", k: 0.78 },
+  mat_lapisan: { from: "accent", k: 0.6 },
+};
 
 // lampu studio tiga titik untuk TurnViewer dan gambar katalog
 const STUDIO = {
@@ -36,211 +42,174 @@ const STUDIO = {
   floor: { radius: 5, shadowOpacity: 0.18 },
 };
 
-type Part = { src: string; tile: number | null };
-export type Variant = {
-  id: string;
-  label: string;
-  swatch: string;
-  kain: Part;
-  rok: Part;
-  rough: number;
-  trim: { color: string; renda: boolean; garis: boolean; tali: boolean };
-  fabric?: { normal: string; rough: string; tile: number; scale: number };
-  bordir: { color: string; tex?: string | null; normal?: string } | null;
-};
-export type VariantConfig = { tex_w_m: number; tex_h_m: number; default: string; variants: Variant[] };
-
-// daftar kain, diunduh sekali
-let configPromise: Promise<VariantConfig> | null = null;
-export function loadVariants() {
-  configPromise ??= fetch(VARIANTS_JSON).then((r) => {
-    if (!r.ok) throw new Error(`variants.json ${r.status}`);
-    return r.json() as Promise<VariantConfig>;
-  });
-  return configPromise;
-}
-
-// model wanita: bayangan aktif, tepi bergelombang/alis/bulu mata jadi potong-alfa
-function loadOwnModel(name: string) {
-  return loadGLB(ownModelPath(name)).then((g) => {
-    prepareMeshes(g);
-    return g;
-  });
-}
-
-// setVariant: pasang kain, selesai setelah semua gambar termuat; panggilan terbaru yang menang
 export type Mukena = {
   group: THREE.Group;
-  setVariant: (id: string) => Promise<void>;
+  /** pasang satu produk ("<motif>-<warna>") dalam satu bentuk; panggilan terbaru yang menang */
+  setVariant: (id: string, shape?: string) => Promise<void>;
   dispose: () => void;
 };
 
-// cache tekstur bersama semua manekin (butik memuat 5 sekaligus): dekode dan unggah ke GPU sekali, tidak di-dispose
+// tekstur dipakai bersama semua salinan model (butik memuat lima sekaligus): diunduh dan diunggah ke GPU sekali.
+// Pengulangan kain rok berbeda tiap bentuk, jadi salinannya dibuat per ukuran; salinan berbagi sumber gambar
+// yang sama, sehingga tidak menambah beban GPU.
 const texLoader = new THREE.TextureLoader();
+const sources = new Map<string, Promise<THREE.Texture>>();
 const textures = new Map<string, Promise<THREE.Texture>>();
 
-export async function loadMukena(opts: { anisotropy: number; pose?: string; onProgress?: (r: number) => void }): Promise<Mukena> {
-  const pose = opts.pose ?? DEFAULT_POSE;
-  const [cfg, model] = await Promise.all([loadVariants(), loadGLB(poseModelPath(pose), opts.onProgress)]);
-
-  // muat tekstur kain; data = true untuk peta normal/roughness (nilai mentah, bukan warna)
-  const texture = (p: Part, data = false) => {
-    const src = p.src.replace("{pose}", pose);
-    const key = `${src}|${p.tile ?? "full"}|${data}`;
-    let t = textures.get(key);
-    if (!t) {
-      t = texLoader.loadAsync(src).then((tex) => {
-        // tekstur glTF tidak dibalik secara vertikal
-        tex.flipY = false;
-        tex.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace;
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.anisotropy = opts.anisotropy;
-        // UV kain dalam satuan "satu tekstur penuh"; ubin kecil diulang sesuai ukuran nyatanya
-        if (p.tile) tex.repeat.set(cfg.tex_w_m / p.tile, cfg.tex_h_m / p.tile);
-        return tex;
-      });
-      textures.set(key, t);
-    }
-    return t;
-  };
-
-  model.traverse((o) => {
-    if (o instanceof THREE.Mesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
-  });
-  const mesh = (name: string) => model.getObjectByName(name) as THREE.Mesh | undefined;
-
-  // kulit manekin
-  const manekin = mesh("mannequin");
-  if (manekin) {
-    const skin = toPhysical(manekin.material as THREE.Material);
-    skin.roughness = MANNEQUIN_SKIN.roughness;
-    skin.sheen = MANNEQUIN_SKIN.sheen;
-    skin.sheenRoughness = MANNEQUIN_SKIN.sheenRoughness;
-    skin.sheenColor.set(MANNEQUIN_SKIN.sheenColor);
-    manekin.material = skin;
+function source(src: string) {
+  let t = sources.get(src);
+  if (!t) {
+    t = texLoader.loadAsync(src);
+    t.catch(() => sources.delete(src));
+    sources.set(src, t);
   }
+  return t;
+}
 
-  // kain telekung dan rok (rok boleh bermotif berbeda dari telekung)
-  const tel = mesh("mukena_telekung");
-  const rok = mesh("mukena_rok");
-  if (!tel || !rok) throw new Error("model tanpa telekung/rok");
-  const kain = toPhysical(tel.material as THREE.Material);
-  tel.material = kain;
-  const kainRok = kain.clone();
-  rok.material = kainRok;
-
-  // renda, garis, dan tali (dinyalakan per varian)
-  const renda = mesh("mukena_renda");
-  let trim: THREE.MeshPhysicalMaterial | null = null;
-  if (renda) {
-    trim = toPhysical(renda.material as THREE.Material);
-    trim.sheen = TRIM_SHEEN.sheen;
-    trim.sheenRoughness = TRIM_SHEEN.sheenRoughness;
-    renda.material = trim;
-  }
-  const garis = mesh("mukena_garis");
-  const tali = mesh("mukena_tali");
-
-  // bordir: model terpisah, baru dimuat saat varian pertama yang memakainya dipilih
-  let bordir: THREE.Group | null = null;
-  let bordirPromise: Promise<THREE.Group> | null = null;
-  const loadBordir = () => {
-    bordirPromise ??= loadGLB(bordirModelPath(pose)).then((g) => {
-      g.traverse((o) => {
-        if (o instanceof THREE.Mesh) {
-          const m = toPhysical(o.material as THREE.Material);
-          m.alphaTest = 0.5;
-          m.transparent = false;
-          m.side = THREE.DoubleSide;
-          m.sheen = TRIM_SHEEN.sheen;
-          m.sheenRoughness = TRIM_SHEEN.sheenRoughness;
-          m.userData.origMap = m.map;
-          o.material = m;
-          o.castShadow = true;
-        }
-      });
-      g.visible = false;
-      model.add(g);
-      bordir = g;
-      return g;
+function texture(src: string, anisotropy: number, repeat: [number, number] | null, data = false) {
+  const key = `${src}|${repeat ? repeat.join(",") : ""}|${data}`;
+  let t = textures.get(key);
+  if (!t) {
+    t = source(src).then((base) => {
+      const tex = base.clone();
+      tex.flipY = false; // tekstur glTF tidak dibalik secara vertikal
+      tex.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = anisotropy;
+      if (repeat) tex.repeat.set(...repeat);
+      tex.needsUpdate = true;
+      return tex;
     });
-    return bordirPromise;
+    t.catch(() => textures.delete(key));
+    textures.set(key, t);
+  }
+  return t;
+}
+
+/** satu model bentuk: bahan disalin supaya tiap salinan bisa berbeda motif dan warna */
+type Dressed = {
+  group: THREE.Group;
+  shape: Shape;
+  fabric: { material: THREE.MeshPhysicalMaterial; part: Part; size: [number, number] | null }[];
+  trim: { material: THREE.MeshPhysicalMaterial; tint: { from: "ground" | "accent"; k: number } }[];
+  /** mesh aksesori yang hanya tampil pada motif pemilik bentuk ini */
+  accessories: THREE.Object3D[];
+};
+
+// GLTFLoader membuang titik dan spasi dari nama mesh ("Cube.001" menjadi "Cube001"),
+// jadi nama di berkas data dibandingkan dalam bentuk yang sama
+const meshKey = (name: string) => name.replace(/[.\s]/g, "");
+
+function dress(group: THREE.Group, shape: Shape): Dressed {
+  const fabric: Dressed["fabric"] = [];
+  const trim: Dressed["trim"] = [];
+  const accessories: THREE.Object3D[] = [];
+  const only = new Set((shape.only ?? []).map(meshKey));
+  const seen = new Map<THREE.Material, THREE.MeshPhysicalMaterial>();
+
+  group.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    if (only.has(meshKey(o.name))) accessories.push(o);
+    const src = o.material as THREE.Material;
+    let m = seen.get(src);
+    if (!m) {
+      // bahan asli dipakai bersama semua salinan model; disalin dulu sebelum diubah
+      m = toPhysical(src);
+      seen.set(src, m);
+      const part = shape.fabric[m.name];
+      if (part) {
+        m.map = null;
+        if (m.name === "mat_kain" && shape.cut) {
+          m.transparent = false;
+          m.alphaTest = 0.5;
+          m.side = THREE.DoubleSide;
+          m.depthWrite = true;
+        }
+        fabric.push({ material: m, part: part[0], size: part[1] });
+      } else if (m.name in TRIM_TINTS) {
+        m.sheen = TRIM_SHEEN.sheen;
+        m.sheenRoughness = TRIM_SHEEN.sheenRoughness;
+        m.map = null;
+        trim.push({ material: m, tint: TRIM_TINTS[m.name] });
+      } else if (m.name === "mat_kulit") {
+        m.roughness = SKIN.roughness;
+        m.sheen = SKIN.sheen;
+        m.sheenRoughness = SKIN.sheenRoughness;
+        m.sheenColor.set(SKIN.sheenColor);
+      }
+      m.needsUpdate = true;
+    }
+    o.material = m;
+  });
+  return { group, shape, fabric, trim, accessories };
+}
+
+export async function loadMukena(opts: { anisotropy: number; onProgress?: (r: number) => void }): Promise<Mukena> {
+  // wadah: model tiap bentuk dimuat saat pertama diminta, lalu bergantian ditampilkan di dalamnya
+  const holder = new THREE.Group();
+  const loaded = new Map<string, Promise<Dressed>>();
+  let first = true;
+  let latest = 0;
+
+  const model = (shape: Shape) => {
+    let p = loaded.get(shape.id);
+    if (!p) {
+      const progress = first ? opts.onProgress : undefined;
+      first = false;
+      p = Promise.all([
+        loadGLB(modelPath(shape.model), progress),
+        shape.cut ? texture(shapeMaskPath(shape.id), 1, null, true) : null,
+      ]).then(([g, mask]) => {
+        prepareMeshes(g);
+        const d = dress(g, shape);
+        // topeng tepi sama untuk semua motif dan warna, jadi cukup dipasang sekali
+        if (mask) for (const f of d.fabric) if (f.material.name === "mat_kain") f.material.alphaMap = mask;
+        g.visible = false;
+        holder.add(g);
+        return d;
+      });
+      p.catch(() => loaded.delete(shape.id));
+      loaded.set(shape.id, p);
+    }
+    return p;
   };
 
-  // wadah: manekin (`model`) dan model wanita bergantian tampil di dalamnya
-  const holder = new THREE.Group();
-  holder.add(model);
-  const own = new Map<string, Promise<THREE.Group>>();
-  const showOnly = (shown: THREE.Object3D) => holder.children.forEach((c) => (c.visible = c === shown));
-
-  let latest = 0;
-  const setVariant = async (id: string) => {
-    // produk dengan model wanita sendiri
-    const name = OWN_MODEL[id];
-    if (name) {
-      const turn = ++latest;
-      let p = own.get(name);
-      if (!p) {
-        p = loadOwnModel(name).then((g) => {
-          g.visible = false;
-          holder.add(g);
-          return g;
-        });
-        own.set(name, p);
-      }
-      const g = await p;
-      if (turn === latest) showOnly(g);
-      return;
-    }
-    // produk kain di manekin: muat semua tekstur dulu, lalu pasang sekaligus
-    const v = cfg.variants.find((x) => x.id === id) ?? cfg.variants[0];
+  const setVariant = async (id: string, shapeId?: string) => {
+    const found = splitProduct(id) ?? splitProduct(productId(DEFAULT_MOTIF.id, DEFAULT_MOTIF.colours[0].id));
+    if (!found) throw new Error(`produk tidak dikenal: ${id}`);
+    const { motif, colour } = found;
+    const shape = findShape(shapeId ?? motif.shape) ?? findShape(motif.shape)!;
     const turn = ++latest;
-    const f = v.fabric;
-    const [mapKain, mapRok, nrm, rgh, lace, laceNrm] = await Promise.all([
-      texture(v.kain),
-      texture(v.rok),
-      f ? texture({ src: f.normal, tile: f.tile }, true) : null,
-      f ? texture({ src: f.rough, tile: f.tile }, true) : null,
-      v.bordir?.tex ? texture({ src: v.bordir.tex, tile: null }) : null,
-      v.bordir?.normal ? texture({ src: v.bordir.normal, tile: null }, true) : null,
-      v.bordir ? loadBordir() : null,
-    ]);
+
+    const dressed = await model(shape);
+    // satu ubin motif = motif_m meter; lembar rok berisi 2 x 2 ubin, jadi pengulangannya dihitung dari situ
+    const sheet = 2 * motif.motif_m;
+    const part = (f: Dressed["fabric"][number]): [Part, [number, number] | null] => [
+      f.part === "kain" && !motif.kain ? "rok" : f.part,
+      f.size ? [f.size[0] / sheet, f.size[1] / sheet] : null,
+    ];
+    const maps = await Promise.all(
+      dressed.fabric.map((f) => {
+        const [p, repeat] = part(f);
+        return texture(texturePath(productId(motif.id, colour.id), p), opts.anisotropy, repeat);
+      }),
+    );
     if (turn !== latest) return;
-    showOnly(model);
-    for (const [mat, map] of [[kain, mapKain], [kainRok, mapRok]] as const) {
-      mat.map = map;
-      finishFabric(mat, v.rough, v.trim.color);
-      if (f && nrm && rgh) {
-        mat.normalMap = nrm;
-        mat.normalScale.set(f.scale, f.scale);
-        mat.roughnessMap = rgh;
-        // peta roughness menyimpan nilai sebenarnya
-        mat.roughness = 1;
-      }
-      mat.needsUpdate = true;
+
+    dressed.fabric.forEach((f, i) => {
+      f.material.map = maps[i];
+      finishFabric(f.material, motif.rough, colour.accent);
+    });
+    const base = { ground: new THREE.Color(colour.ground), accent: new THREE.Color(colour.accent) };
+    for (const t of dressed.trim) {
+      t.material.color.copy(base[t.tint.from]).multiplyScalar(t.tint.k);
+      t.material.sheenColor.copy(t.material.color);
+      t.material.needsUpdate = true;
     }
-    trim?.color.set(v.trim.color);
-    if (renda) renda.visible = v.trim.renda;
-    if (garis) garis.visible = v.trim.garis;
-    if (tali) tali.visible = v.trim.tali;
-    const b = bordir as THREE.Group | null;
-    if (b) {
-      b.visible = !!v.bordir;
-      if (v.bordir) {
-        const color = v.bordir.color;
-        b.traverse((o) => {
-          if (!(o instanceof THREE.Mesh)) return;
-          const m = o.material as THREE.MeshPhysicalMaterial;
-          m.map = lace ?? (m.userData.origMap as THREE.Texture);
-          m.normalMap = laceNrm;
-          m.color.set(color);
-          m.needsUpdate = true;
-        });
-      }
-    }
+    // aksesori khas satu produk hanya tampil pada motif pemiliknya
+    const owns = motif.shape === shape.id;
+    for (const a of dressed.accessories) a.visible = owns;
+    for (const c of holder.children) c.visible = c === dressed.group;
   };
 
   return {
@@ -248,8 +217,8 @@ export async function loadMukena(opts: { anisotropy: number; pose?: string; onPr
     setVariant,
     dispose: () => {
       latest++;
-      // geometri dipakai bersama (lib/loadModel.ts); yang dibuang hanya bahan milik salinan ini
-      model.traverse((o) => {
+      // geometri dan tekstur dipakai bersama (lib/loadModel.ts); yang dibuang hanya bahan salinan ini
+      holder.traverse((o) => {
         if (o instanceof THREE.Mesh) {
           (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m instanceof THREE.MeshPhysicalMaterial && m.dispose());
         }

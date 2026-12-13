@@ -6,6 +6,7 @@ import * as THREE from "three";
 import ProductInfo from "@/components/ProductInfo";
 import TurnViewer from "@/components/TurnViewer";
 import { atmosphereNow, createBoutique, createWalker, FIGURE_IDS, STATIONS, type Atmosphere, type StationId } from "@/lib/boutique";
+import { homeShapeOf } from "@/lib/motifs";
 import { createExterior } from "@/lib/exterior";
 import { createPost } from "@/lib/post";
 import { findProduct } from "@/lib/products";
@@ -63,7 +64,7 @@ export default function Boutique() {
   const veilRef = useRef<HTMLDivElement>(null);
   const [station, setStation] = useState<StationId>("salon");
   const [atmos, setAtmos] = useState<Atmosphere | "auto">("pagi");
-  const [open, setOpen] = useState<{ index: number; product: string } | null>(null);
+  const [open, setOpen] = useState<{ index: number; product: string; pose: string } | null>(null);
   const [figures, setFigures] = useState<string[]>(() => [...FIGURE_IDS]);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -325,12 +326,13 @@ export default function Boutique() {
 
   // buka/tutup dialog produk; change() mengganti kain di dialog dan di manekin
   const openFigure = (index: number) => {
-    setOpen({ index, product: figures[index] });
+    setOpen({ index, product: figures[index], pose: homeShapeOf(figures[index]) });
     dialogRef.current?.showModal();
   };
   const closeDialog = () => {
     dialogRef.current?.close();
   };
+  const changePose = (pose: string) => open && setOpen({ ...open, pose });
   const change = (product: string) => {
     if (!open) return;
     setOpen({ ...open, product });
@@ -436,14 +438,14 @@ export default function Boutique() {
           <div className="product-dialog__grid">
             <div className="product-dialog__stage">
               <p className="kicker">From every side</p>
-              <TurnViewer variant={open.product} />
+              <TurnViewer variant={open.product} pose={open.pose} />
               <p className="product-dialog__hint">← Drag to turn 360° →</p>
             </div>
             <div className="product-dialog__info">
               <button type="button" className="icon-btn product-dialog__close" aria-label="Close" onClick={closeDialog}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.3" /></svg>
               </button>
-              <ProductInfo id={open.product} onChange={change} />
+              <ProductInfo id={open.product} onChange={change} shape={open.pose} onShape={changePose} />
             </div>
           </div>
         )}
