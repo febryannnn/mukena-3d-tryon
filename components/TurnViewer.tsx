@@ -3,14 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { createStudio, loadMukena, type Mukena } from "@/lib/mukena";
-
-// kamera: fov, tinggi kamera, titik pandang, tinggi & lebar area yang harus muat di layar (meter)
-const CAMERA = { fov: 26, near: 0.1, far: 50, height: 1.0, lookAtY: 0.9, frameHeight: 1.95, frameWidth: 1.3 };
-// putaran model: sudut awal, kepekaan drag, putaran otomatis per frame, kehalusan (0..1)
-const TURN = { start: -0.4, dragSpeed: 0.009, idleSpeed: 0.003, smoothing: 0.12 };
-// resolusi peta bayangan studio
-const SHADOW_MAP_SIZE = 1024;
-const MAX_PIXEL_RATIO = 2;
+import { TURN_CAMERA, TURN, TURN_SHADOW_MAP_SIZE, TURN_MAX_PIXEL_RATIO } from "@/lib/config";
 
 // mukena berdiri di latar krem panel produk; drag untuk memutar 360°
 export default function TurnViewer({ variant, pose }: { variant: string; pose: string }) {
@@ -36,12 +29,12 @@ export default function TurnViewer({ variant, pose }: { variant: string; pose: s
     } catch {
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, TURN_MAX_PIXEL_RATIO));
     mount.appendChild(renderer.domElement);
 
     // scene studio tiga titik (lib/mukena.ts) dan kamera
-    const studio = createStudio(renderer, SHADOW_MAP_SIZE);
-    const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, CAMERA.near, CAMERA.far);
+    const studio = createStudio(renderer, TURN_SHADOW_MAP_SIZE);
+    const camera = new THREE.PerspectiveCamera(TURN_CAMERA.fov, 1, TURN_CAMERA.near, TURN_CAMERA.far);
     let disposed = false;
     let turn = TURN.start;
     let target = TURN.start;
@@ -65,9 +58,9 @@ export default function TurnViewer({ variant, pose }: { variant: string; pose: s
       renderer.setSize(w, h);
       camera.aspect = w / h;
       const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const dist = Math.max(CAMERA.frameHeight / (2 * half), CAMERA.frameWidth / (2 * half * camera.aspect));
-      camera.position.set(0, CAMERA.height, dist);
-      camera.lookAt(0, CAMERA.lookAtY, 0);
+      const dist = Math.max(TURN_CAMERA.frameHeight / (2 * half), TURN_CAMERA.frameWidth / (2 * half * camera.aspect));
+      camera.position.set(0, TURN_CAMERA.height, dist);
+      camera.lookAt(0, TURN_CAMERA.lookAtY, 0);
       camera.updateProjectionMatrix();
     };
     resize();
