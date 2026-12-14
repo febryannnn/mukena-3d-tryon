@@ -160,12 +160,12 @@ kbd { display: inline-grid; place-items: center; width: 20px; height: 20px; bord
 .info .link-arrow { margin-top: 26px; }
 
 /* laci "Pilihan Anda" */
-.drawer { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
-.drawer[data-open] { pointer-events: auto; }
-.drawer__scrim { position: absolute; inset: 0; border: 0; background: rgb(35 26 20 / 0.3); opacity: 0; transition: opacity 400ms; }
-.drawer[data-open] .drawer__scrim { opacity: 1; }
-.drawer__panel { position: absolute; right: 0; top: 0; bottom: 0; width: min(430px, 100vw); display: flex; flex-direction: column; padding: 28px 32px; background: var(--paper); translate: 100% 0; transition: translate 500ms var(--ease); }
-.drawer[data-open] .drawer__panel { translate: 0 0; }
+.drawer { position: fixed; inset: 0 0 0 auto; width: min(430px, 100vw); height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); color: var(--ink); translate: 100% 0; transition: translate 500ms var(--ease), display 500ms allow-discrete, overlay 500ms allow-discrete; }
+.drawer[open] { translate: 0 0; }
+.drawer::backdrop { background: rgb(35 26 20 / 0.3); opacity: 0; transition: opacity 400ms, display 500ms allow-discrete, overlay 500ms allow-discrete; }
+.drawer[open]::backdrop { opacity: 1; }
+@starting-style { .drawer[open] { translate: 100% 0; } .drawer[open]::backdrop { opacity: 0; } }
+.drawer__panel { height: 100%; display: flex; flex-direction: column; padding: 28px 32px; }
 .drawer__head { display: flex; justify-content: space-between; align-items: center; }
 .drawer__title { margin: 22px 0 18px; font: 400 26px/1.2 var(--serif); }
 .drawer__list { list-style: none; overflow: auto; display: grid; gap: 14px; }
