@@ -3,9 +3,9 @@ export const SITE = {
   name: "Nayyara",
   tagline: "Simplicity Choice",
   shop: "mukena.nayyara", // nama toko di Shopee
-  whatsapp: "", // format internasional tanpa +, mis. "62812xxxxxxx"
+  whatsapp: "6285129626987",
   email: "",
-  instagram: "", // nama akun tanpa @
-  shopeeUrl: "", // alamat lengkap toko Shopee
+  instagram: "mukena.nayyara",
+  shopeeUrl: "https://id.shp.ee/4R3fL93N",
   address: "",
 };
