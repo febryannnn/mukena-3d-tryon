@@ -5,6 +5,7 @@ import {
   type Part, type Shape,
 } from "./motifs";
 import { createStudioEnvironment, finishFabric, toPhysical } from "./stage";
+import { modelPath, MANNEQUIN_SKIN, TRIM_SHEEN, TRIM_TINTS, STUDIO_LIGHTS } from "./config";
 
 // memuat model mukena (public/models) dan memasang motif aslinya; dipakai butik, halaman produk,
 // dan pembuat gambar katalog.
@@ -14,33 +15,6 @@ import { createStudioEnvironment, finishFabric, toPhysical } from "./stage";
 // Yang khas per bentuk hanya topeng alfa tepi bergelombang dan ukuran kain roknya.
 // Aksesori khas satu produk (rumbai, pouch, manset, lis depan, kancing) hanya tampil pada motif pemiliknya.
 // Daftar motif, warna, dan bentuk ada di lib/motifs.config.json.
-
-const modelPath = (name: string) => `/models/${name}.glb`;
-
-// bahan kulit manekin dan kilap jahitan
-const SKIN = { roughness: 0.55, sheen: 0.25, sheenRoughness: 0.7, sheenColor: 0xffd6c2 };
-const TRIM_SHEEN = { sheen: 0.3, sheenRoughness: 0.8 };
-// bahan polos yang ikut berganti warna: diambil dari warna dasar kain atau warna aksen, dikali pengali kecerahan.
-// Lis depan dan pita gantung memakai warna dasar supaya terbaca sebagai kain yang sama, bukan tempelan.
-const TRIM_TINTS: Record<string, { from: "ground" | "accent"; k: number }> = {
-  mat_lis: { from: "ground", k: 0.86 },
-  mat_krem: { from: "ground", k: 0.96 },
-  mat_jahit: { from: "accent", k: 0.72 },
-  mat_tali: { from: "accent", k: 0.86 },
-  mat_gerigi: { from: "accent", k: 0.78 },
-  mat_lapisan: { from: "accent", k: 0.6 },
-};
-
-// lampu studio tiga titik untuk TurnViewer dan gambar katalog
-const STUDIO = {
-  environmentIntensity: 0.5,
-  key: { color: 0xfff0e0, intensity: 1.9, position: [-2.8, 3.6, 3.6] as const },
-  keyShadow: { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16, bias: -0.0004, normalBias: 0.02 },
-  fill: { color: 0xe4ecff, intensity: 0.45, position: [3.2, 1.8, 3] as const },
-  rim: { color: 0xffffff, intensity: 1.2, position: [2.4, 3.4, -3.2] as const },
-  hemi: { sky: 0xfaf3ea, ground: 0xc9bcab, intensity: 0.35 },
-  floor: { radius: 5, shadowOpacity: 0.18 },
-};
 
 export type Mukena = {
   group: THREE.Group;
@@ -132,10 +106,10 @@ function dress(group: THREE.Group, shape: Shape): Dressed {
         m.map = null;
         trim.push({ material: m, tint: TRIM_TINTS[m.name] });
       } else if (m.name === "mat_kulit") {
-        m.roughness = SKIN.roughness;
-        m.sheen = SKIN.sheen;
-        m.sheenRoughness = SKIN.sheenRoughness;
-        m.sheenColor.set(SKIN.sheenColor);
+        m.roughness = MANNEQUIN_SKIN.roughness;
+        m.sheen = MANNEQUIN_SKIN.sheen;
+        m.sheenRoughness = MANNEQUIN_SKIN.sheenRoughness;
+        m.sheenColor.set(MANNEQUIN_SKIN.sheenColor);
       }
       m.needsUpdate = true;
     }
@@ -239,25 +213,25 @@ export function createStudio(renderer: THREE.WebGLRenderer, shadowSize = 2048, o
   const scene = new THREE.Scene();
   const env = createStudioEnvironment(renderer);
   scene.environment = env;
-  scene.environmentIntensity = STUDIO.environmentIntensity;
+  scene.environmentIntensity = STUDIO_LIGHTS.environmentIntensity;
 
   // lampu key (memberi bayangan), fill, rim, hemisphere
-  const key = new THREE.DirectionalLight(STUDIO.key.color, STUDIO.key.intensity);
-  key.position.set(...STUDIO.key.position);
+  const key = new THREE.DirectionalLight(STUDIO_LIGHTS.key.color, STUDIO_LIGHTS.key.intensity);
+  key.position.set(...STUDIO_LIGHTS.key.position);
   key.castShadow = true;
   key.shadow.mapSize.set(shadowSize, shadowSize);
-  const { bias, normalBias, ...bounds } = STUDIO.keyShadow;
+  const { bias, normalBias, ...bounds } = STUDIO_LIGHTS.keyShadow;
   Object.assign(key.shadow.camera, bounds);
   key.shadow.bias = bias;
   key.shadow.normalBias = normalBias;
-  const fill = new THREE.DirectionalLight(STUDIO.fill.color, STUDIO.fill.intensity);
-  fill.position.set(...STUDIO.fill.position);
-  const rim = new THREE.DirectionalLight(STUDIO.rim.color, STUDIO.rim.intensity);
-  rim.position.set(...STUDIO.rim.position);
-  const hemi = new THREE.HemisphereLight(STUDIO.hemi.sky, STUDIO.hemi.ground, STUDIO.hemi.intensity);
+  const fill = new THREE.DirectionalLight(STUDIO_LIGHTS.fill.color, STUDIO_LIGHTS.fill.intensity);
+  fill.position.set(...STUDIO_LIGHTS.fill.position);
+  const rim = new THREE.DirectionalLight(STUDIO_LIGHTS.rim.color, STUDIO_LIGHTS.rim.intensity);
+  rim.position.set(...STUDIO_LIGHTS.rim.position);
+  const hemi = new THREE.HemisphereLight(STUDIO_LIGHTS.hemi.sky, STUDIO_LIGHTS.hemi.ground, STUDIO_LIGHTS.hemi.intensity);
 
   // lantai tak terlihat yang hanya menampilkan bayangan
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(STUDIO.floor.radius, 64), new THREE.ShadowMaterial({ opacity: STUDIO.floor.shadowOpacity }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(STUDIO_LIGHTS.floor.radius, 64), new THREE.ShadowMaterial({ opacity: STUDIO_LIGHTS.floor.shadowOpacity }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(key, fill, rim, hemi);

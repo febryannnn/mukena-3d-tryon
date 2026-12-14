@@ -1,8 +1,6 @@
 import * as THREE from "three";
 import { loadGLB, prepareMeshes } from "./loadModel";
-
-// folder aset Poly Haven (CC0) yang sudah diringankan oleh scripts/prep_polyhaven.py
-const ENV_MODEL_DIR = "/models/env";
+import { ENV_MODEL_DIR } from "./config";
 
 // tiap berkas hanya diunduh sekali; pemakai mendapat salinan yang berbagi geometri dan bahan
 const cache = new Map<string, Promise<THREE.Group>>();
