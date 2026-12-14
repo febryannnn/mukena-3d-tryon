@@ -2,21 +2,23 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { heightScale } from "@/lib/info.config";
 import { createStudio, loadMukena, type Mukena } from "@/lib/mukena";
 import { TURN_CAMERA, TURN, TURN_SHADOW_MAP_SIZE, TURN_MAX_PIXEL_RATIO } from "@/lib/config";
 
 // mukena berdiri di latar krem panel produk; drag untuk memutar 360°
-export default function TurnViewer({ variant, pose }: { variant: string; pose: string }) {
+export default function TurnViewer({ variant, pose, heightCm }: { variant: string; pose: string; heightCm: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const mukenaRef = useRef<Mukena | null>(null);
-  const variantRef = useRef({ variant, pose });
+  const variantRef = useRef({ variant, pose, heightCm });
   const [ready, setReady] = useState(false);
 
   // kain berganti tanpa memuat ulang model
   useEffect(() => {
-    variantRef.current = { variant, pose };
+    variantRef.current = { variant, pose, heightCm };
     void mukenaRef.current?.setVariant(variant, pose);
-  }, [variant, pose]);
+    mukenaRef.current?.group.scale.setScalar(heightScale(heightCm));
+  }, [variant, pose, heightCm]);
 
   useEffect(() => {
     const mount = ref.current;
@@ -46,6 +48,7 @@ export default function TurnViewer({ variant, pose }: { variant: string; pose: s
         await m.setVariant(variantRef.current.variant, variantRef.current.pose);
         if (disposed) return m.dispose();
         mukenaRef.current = m;
+        m.group.scale.setScalar(heightScale(variantRef.current.heightCm));
         studio.scene.add(m.group);
         setReady(true);
       })
