@@ -94,7 +94,7 @@ function SelectionDrawer() {
           <p className="muted">Choose &ldquo;Add to selection&rdquo; on the pieces you like, then ask about them all at once.</p>
         )}
         <div className="drawer__foot">
-          <Link className="btn btn--dark btn--block" href={`/kontak?pilihan=${ids.join(",")}#tanya`} aria-disabled={!ids.length || undefined} onClick={() => setOpen(false)}>
+          <Link className="btn btn--dark btn--block" href={`/kontak?pilihan=${ids.join(",")}#tanya`} aria-disabled={!ids.length || undefined} onClick={(e) => (ids.length ? setOpen(false) : e.preventDefault())}>
             Enquire about these
             <span aria-hidden="true">→</span>
           </Link>
