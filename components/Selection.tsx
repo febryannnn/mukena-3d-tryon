@@ -84,7 +84,7 @@ function SelectionDrawer() {
                   <img src={`/stills/${id}-penuh.webp`} alt="" width={90} height={120} />
                   <div>
                     <p className="kicker">{p.series}</p>
-                    <Link className="drawer__name" href={`/produk/${id}`} tabIndex={open ? 0 : -1}>{p.name}</Link>
+                    <Link className="drawer__name" href={`/produk/${id}`} tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}>{p.name}</Link>
                     <button className="text-btn" type="button" tabIndex={open ? 0 : -1} onClick={() => remove(id)}>Remove</button>
                   </div>
                 </li>
@@ -95,7 +95,7 @@ function SelectionDrawer() {
           <p className="muted">Choose &ldquo;Add to selection&rdquo; on the pieces you like, then ask about them all at once.</p>
         )}
         <div className="drawer__foot">
-          <Link className="btn btn--dark btn--block" href={`/kontak?pilihan=${ids.join(",")}#tanya`} tabIndex={open ? 0 : -1} aria-disabled={!ids.length || undefined}>
+          <Link className="btn btn--dark btn--block" href={`/kontak?pilihan=${ids.join(",")}#tanya`} tabIndex={open ? 0 : -1} aria-disabled={!ids.length || undefined} onClick={() => setOpen(false)}>
             Enquire about these
             <span aria-hidden="true">→</span>
           </Link>
