@@ -1,85 +1,14 @@
 import * as THREE from "three";
 import { buildProps, cycloramaGeometry } from "./props";
+import { CYCLORAMA, CYCLORAMA_LOOK, BUTIK_ROOM, SOFTBOX_PANELS, FABRIC_FINISH, STUDIO_SET_LOOKS, type SetId } from "./config";
+export type { SetId, SetLook } from "./config";
+export { SETS } from "./config";
 
 // panggung photoshoot halaman produk: latar (cyclorama / ruang butik), environment softbox, dan bahan kain
 // rig lampu fashion studio: key + fill + rim; kain memakai MeshPhysicalMaterial.sheen; kilap satin dari PMREM softbox
 
-// latar cyclorama set krem/coklat (meter): lebar, tepi depan, tembok belakang, jari-jari lengkung, tinggi tembok
-const CYCLORAMA = { width: 18, zFront: 9, zBack: -2.9, radius: 1.9, wallHeight: 9 };
-const CYCLORAMA_LOOK = {
-  krem: { color: 0xe6dfd4, roughness: 0.92 },
-  coklat: { color: 0x7b5236, roughness: 0.85 },
-};
-
-// ruang butik tertutup 4 tembok, model di tengah
-const BUTIK_ROOM = {
-  halfSize: 4.8,
-  wallHeight: 4.4,
-  floorTextureRepeat: [4, 4],
-  wallTextureRepeat: [4, 1.8],
-  logoTexture: "/brand/nayyara-logo.png",
-};
-
-// panel cahaya di dalam environment softbox: ukuran, posisi, intensitas, warna
-const SOFTBOX_PANELS: { w: number; h: number; pos: [number, number, number]; intensity: number; color?: number }[] = [
-  { w: 4.5, h: 5, pos: [-5.5, 3.2, 4.5], intensity: 3.2, color: 0xfff3e6 }, // softbox besar (key), kiri-depan
-  { w: 1.1, h: 5, pos: [6, 3, 2.5], intensity: 2.2, color: 0xeaf0ff }, // strip kanan (fill)
-  { w: 4, h: 4, pos: [0, 7, 1], intensity: 1.8 }, // softbox atas
-  { w: 1.2, h: 5, pos: [3.5, 3.5, -6], intensity: 3, color: 0xfff6ee }, // strip rim belakang-kanan
-  { w: 6, h: 3, pos: [0, 0.2, 5], intensity: 0.6, color: 0xe9dccb }, // pantulan lantai hangat
-];
-
-// kilap kain: satin (roughness < satinBelow) vs katun
-const FABRIC_FINISH = {
-  satinBelow: 0.5,
-  satin: { minRoughness: 0.42, sheen: 0.3, sheenRoughness: 0.4, sheenTint: 0.7, clearcoat: 0.06, specular: 0.55 },
-  cotton: { sheen: 0.2, sheenRoughness: 0.8, sheenTint: 0.55, clearcoat: 0, specular: 0.4 },
-  clearcoatRoughness: 0.5,
-};
-
-export type SetId = "krem" | "coklat" | "butik";
-
-// pilihan set di tombol halaman produk
-export const SETS: { id: SetId; label: string; swatch: string }[] = [
-  { id: "krem", label: "Cream studio", swatch: "linear-gradient(#f1ece4, #cfc4b4)" },
-  { id: "coklat", label: "Warm brown", swatch: "linear-gradient(#b07a50, #3b2416)" },
-  { id: "butik", label: "Boutique room", swatch: "linear-gradient(90deg, #86898a 50%, #7a4f31 50%)" },
-];
-
-export type SetLook = {
-  background: number; // warna di luar set
-  exposure: number;
-  envIntensity: number;
-  key: { color: number; intensity: number };
-  fill: { color: number; intensity: number };
-  rim: { color: number; intensity: number };
-  hemi: { sky: number; ground: number; intensity: number };
-  pool?: { color: number; intensity: number }; // kolam cahaya di dinding (spot)
-  vignette: number; // 0..1, dipakai overlay CSS
-  maxDistance: number; // jarak kamera terjauh (ruang tertutup: kamera harus tetap di dalam tembok)
-};
-
-// warna latar, exposure, dan warna/intensitas lampu tiap set
-const LOOKS: Record<SetId, SetLook> = {
-  krem: {
-    background: 0xdcd3c6, exposure: 0.95, envIntensity: 0.5,
-    key: { color: 0xfff0e0, intensity: 1.9 }, fill: { color: 0xe4ecff, intensity: 0.4 }, rim: { color: 0xffffff, intensity: 1.0 },
-    hemi: { sky: 0xfaf3ea, ground: 0xc9bcab, intensity: 0.35 }, vignette: 0.22, maxDistance: 8,
-  },
-  coklat: {
-    background: 0x24150c, exposure: 1.0, envIntensity: 0.35,
-    key: { color: 0xffe2c4, intensity: 1.8 }, fill: { color: 0xffd7b5, intensity: 0.3 }, rim: { color: 0xffe8d2, intensity: 1.5 },
-    hemi: { sky: 0xf0d2b2, ground: 0x4a2c18, intensity: 0.25 }, pool: { color: 0xffd9ae, intensity: 70 }, vignette: 0.45, maxDistance: 8,
-  },
-  butik: {
-    background: 0x6f6d69, exposure: 0.95, envIntensity: 0.38,
-    key: { color: 0xffedd8, intensity: 1.8 }, fill: { color: 0xeaf0ff, intensity: 0.35 }, rim: { color: 0xfff4e6, intensity: 1.0 },
-    hemi: { sky: 0xe8e2d8, ground: 0x6d4a30, intensity: 0.3 }, vignette: 0.3, maxDistance: 4.3,
-  },
-};
-
 // ambil pengaturan cahaya sebuah set
-export const lookOf = (id: SetId) => LOOKS[id];
+export const lookOf = (id: SetId) => STUDIO_SET_LOOKS[id];
 
 // angka acak ber-seed (mulberry32): tekstur sama setiap kali dimuat
 function rng(seed: number) {

@@ -1,67 +1,10 @@
 import * as THREE from "three";
 import { envModel } from "./envAssets";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { BUTIK_LAYOUT, STUDIO_LAYOUT, PHOTO_GEAR, REAL_PROPS_REFERENCE_HALF_SIZE, REAL_PROPS_BUTIK, REAL_PROPS_STUDIO } from "./config";
 
 // perabot dan hiasan panggung photoshoot (halaman produk): bentuk dasar buatan kode + model Poly Haven (CC0)
 // semua koordinat dalam meter, model mukena berdiri di (0, 0, 0), rotY dalam radian
-
-// tata letak perabot buatan kode di set "butik" (ruang tertutup); wallGap = jarak dari tembok
-const BUTIK_LAYOUT = {
-  flowers: [
-    { x: 3.95, y: 2.55, radius: 0.62, color: 0xf1cabf, seed: 1 },
-    { x: 3.3, y: 1.55, radius: 0.42, color: 0xe9b9b0, seed: 2 },
-    { x: 4.5, y: 1.7, radius: 0.36, color: 0xf4d5c9, seed: 3 },
-  ],
-  flowerWallGap: 0.08,
-  archMirror: { x: -3.1, wallGap: 0.22, tiltX: -0.1 },
-  displayTable: { wallGap: 0.55, z: -2.2, rotY: Math.PI / 2 },
-  bench: { wallGap: 0.5, z: 2.3, rotY: -Math.PI / 2 },
-  prayerRug: { x: -1.7, z: 1.0, rotZ: 0.35 },
-};
-
-// tata letak perabot buatan kode di set studio (krem / coklat)
-const STUDIO_LAYOUT = {
-  bench: { x: -2.9, z: -0.9, rotY: Math.PI / 2 },
-  prayerRug: { x: -1.5, z: 1.3, rotZ: 0.3 },
-};
-
-// peralatan foto: backdrop di belakang model, softbox searah lampu key (kiri-depan), kamera di kanan-depan
-const PHOTO_GEAR = {
-  backdrop: { x: 0, z: 0 },
-  softbox: { x: -1.85, z: 2.35 },
-  camera: { x: 1.5, z: 2.6 },
-};
-
-// model Poly Haven (lib/envAssets.ts); posisi ditulis untuk ruang setengah sisi 4.8 m; on = ditaruh di atas perabot itu
-type RealProp = { model: string; x: number; z: number; rotY?: number; y?: number; scale?: number; on?: string };
-const REAL_PROPS_REFERENCE_HALF_SIZE = 4.8;
-
-const REAL_PROPS_BUTIK: RealProp[] = [
-  { model: "potted_plant_02", x: 4.05, z: -4.1, scale: 1.6 },
-  { model: "potted_plant_02", x: -4.1, z: 3.8, rotY: 1.3, scale: 1.4 },
-  { model: "side_table_01", x: 4.3, z: 0.9, rotY: -Math.PI / 2 },
-  { model: "antique_ceramic_vase_01", x: 4.3, z: 0.75, on: "side_table_01", scale: 0.8 },
-  { model: "brass_vase_03", x: 4.3, z: 1.12, on: "side_table_01", scale: 1.1 },
-  { model: "ornate_mirror_01", x: 4.77, z: -1.3, y: 1.0, rotY: -Math.PI / 2, scale: 1.5 },
-  { model: "wooden_display_shelves_01", x: -4.55, z: 1.0 },
-  { model: "fancy_picture_frame_01", x: -4.78, z: 1.0, y: 2.15, rotY: Math.PI / 2, scale: 1.3 },
-  { model: "antique_ceramic_vase_01", x: -4.35, z: 2.25, scale: 1.7 },
-  { model: "ceramic_vase_01", x: -4.4, z: -0.15, scale: 1.6 },
-  { model: "Ottoman_01", x: -2.7, z: 2.2, rotY: 0.5 },
-  { model: "Lantern_01", x: -3.6, z: -1.2, scale: 1.8 },
-  { model: "Lantern_01", x: -3.7, z: -3.3, rotY: 0.7, scale: 1.5 },
-  { model: "potted_plant_04", x: 2.2, z: -4.4, scale: 1.4 },
-];
-
-const REAL_PROPS_STUDIO: RealProp[] = [
-  { model: "potted_plant_02", x: 2.9, z: -1.7, scale: 1.6 },
-  { model: "side_table_01", x: 2.5, z: 0.4, rotY: -0.5 },
-  { model: "antique_ceramic_vase_01", x: 2.45, z: 0.3, on: "side_table_01", scale: 0.75 },
-  { model: "potted_plant_04", x: 2.62, z: 0.6, on: "side_table_01" },
-  { model: "ceramic_vase_01", x: -2.7, z: -2.1, scale: 1.7 },
-  { model: "Ottoman_01", x: -2.2, z: 1.9, rotY: 0.6 },
-  { model: "Lantern_01", x: 1.9, z: 1.7, scale: 1.6 },
-];
 
 type Track = { dispose: () => void };
 
