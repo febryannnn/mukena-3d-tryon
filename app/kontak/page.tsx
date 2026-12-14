@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import ContactForm from "@/components/ContactForm";
+import FaqList from "@/components/FaqList";
 import { findProduct } from "@/lib/products";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Contact", description: "Ask about Nayyara mukena stock, sizes and prices." };
+export const metadata: Metadata = { title: "Kontak", description: "Tanyakan stok, ukuran, dan harga mukena Nayyara." };
 
-// ?produk=<id> dibaca di dalam Suspense supaya sisa halaman tetap bisa dirender di muka
 async function PrefilledForm({ searchParams }: Pick<PageProps<"/kontak">, "searchParams">) {
   const { produk, pilihan } = await searchParams;
   const product = typeof produk === "string" && findProduct(produk) ? produk : "";
@@ -15,20 +15,20 @@ async function PrefilledForm({ searchParams }: Pick<PageProps<"/kontak">, "searc
 }
 
 export default function ContactPage({ searchParams }: PageProps<"/kontak">) {
-  // hanya kontak yang sudah diisi di lib/site.ts yang ditampilkan
   const rows = [
     { label: "Shopee", value: SITE.shop, href: SITE.shopeeUrl },
     { label: "WhatsApp", value: SITE.whatsapp && `+${SITE.whatsapp}`, href: SITE.whatsapp && `https://wa.me/${SITE.whatsapp}` },
     { label: "Instagram", value: SITE.instagram && `@${SITE.instagram}`, href: SITE.instagram && `https://instagram.com/${SITE.instagram}` },
     { label: "Email", value: SITE.email, href: SITE.email && `mailto:${SITE.email}` },
-    { label: "Address", value: SITE.address, href: "" },
+    { label: "Alamat", value: SITE.address, href: "" },
   ].filter((r) => r.value);
   return (
+    <>
     <div className="page contact" id="tanya">
       <div className="contact__intro">
-        <p className="kicker">Contact</p>
-        <h1>Ask us anything about our mukena.</h1>
-        <p className="page-head__lede">Stock, size, colour or price. We reply in the {SITE.shop} chat on Shopee.</p>
+        <p className="kicker">Kontak</p>
+        <h1>Tanyakan apa saja tentang mukena kami.</h1>
+        <p className="page-head__lede">Stok, ukuran, warna, atau harga. Kami membalas lewat chat {SITE.shop} di Shopee.</p>
         <dl className="contact__rows">
           {rows.map((r) => (
             <div key={r.label}>
@@ -44,5 +44,7 @@ export default function ContactPage({ searchParams }: PageProps<"/kontak">) {
         </Suspense>
       </div>
     </div>
+    <FaqList />
+    </>
   );
 }

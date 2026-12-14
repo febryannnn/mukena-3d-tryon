@@ -68,12 +68,12 @@ function SelectionDrawer() {
     <dialog ref={ref} className="drawer" aria-labelledby="drawer-h" onClose={() => setOpen(false)} onClick={(e) => e.target === ref.current && setOpen(false)}>
       <div className="drawer__panel">
         <header className="drawer__head">
-          <p className="kicker">Your selection</p>
-          <button className="icon-btn" type="button" aria-label="Close" onClick={() => setOpen(false)}>
+          <p className="kicker">Pilihanmu</p>
+          <button className="icon-btn" type="button" aria-label="Tutup" onClick={() => setOpen(false)}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.3" /></svg>
           </button>
         </header>
-        <h2 id="drawer-h" className="drawer__title">{ids.length ? `${ids.length} ${ids.length === 1 ? "piece" : "pieces"} selected` : "Nothing selected yet"}</h2>
+        <h2 id="drawer-h" className="drawer__title">{ids.length ? `${ids.length} mukena dipilih` : "Belum ada yang dipilih"}</h2>
         {ids.length ? (
           <ul className="drawer__list">
             {ids.map((id) => {
@@ -84,21 +84,26 @@ function SelectionDrawer() {
                   <div>
                     <p className="kicker">{p.series}</p>
                     <Link className="drawer__name" href={`/produk/${id}`} onClick={() => setOpen(false)}>{p.name}</Link>
-                    <button className="text-btn" type="button" onClick={() => remove(id)}>Remove</button>
+                    <button className="text-btn" type="button" onClick={() => remove(id)}>Hapus</button>
                   </div>
                 </li>
               );
             })}
           </ul>
         ) : (
-          <p className="muted">Choose &ldquo;Add to selection&rdquo; on the pieces you like, then ask about them all at once.</p>
+          <p className="muted">Tekan &ldquo;Tambah ke pilihan&rdquo; pada mukena yang kamu suka, lalu tanyakan sekaligus.</p>
         )}
         <div className="drawer__foot">
           <Link className="btn btn--dark btn--block" href={`/kontak?pilihan=${ids.join(",")}#tanya`} aria-disabled={!ids.length || undefined} onClick={(e) => (ids.length ? setOpen(false) : e.preventDefault())}>
-            Enquire about these
+            Tanyakan pilihan ini
             <span aria-hidden="true">→</span>
           </Link>
-          <p className="fineprint">Sent as an enquiry, not an order.</p>
+          <p className="fineprint">Dikirim sebagai pertanyaan, bukan pesanan.</p>
+          {ids.length >= 2 && (
+            <Link className="link-arrow" href="/bandingkan" onClick={() => setOpen(false)}>
+              Bandingkan pilihan ini <span aria-hidden="true">↗</span>
+            </Link>
+          )}
         </div>
       </div>
     </dialog>
