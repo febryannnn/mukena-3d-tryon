@@ -7,196 +7,13 @@ import { mergeStatic } from "./merge";
 import { archPath, buildMosque } from "./mosque";
 import { loadMukena, type Mukena } from "./mukena";
 import { PRODUCTS } from "./products";
+import { ROOM, ROOM_LENGTH, ROOM_CENTER_Z, TEXTURE_PATHS, PBR, PLASTER_REPEAT, FIGURES, FIGURE_FACE_TOWARD, FIGURE_PIN_HEIGHT, ARCHES, CEILING_COVE, RING_CHANDELIER, ROUND_TABLE, TABLE_STACKS, LOUNGE_RUG, ROUND_RUG, HANGING_RAIL, SHELF, MIRRORS, SCONCE_Z, DOWNLIGHTS, CRYSTAL_CHANDELIERS, GARDEN, FOG, SKY_ROTATION_Y, SUN_SHADOW, SHADOW_SETTLE, SHADOW_REFRESH_FRAMES, HEMI, FIGURE_SPOTLIGHT, CHANDELIER_LIGHT, WARM_LAMPS, PORCH_LIGHT, LAMP_STRENGTH, ATMOSPHERE_LOOKS, ATMOSPHERE_EASE, PROBE_GAIN, MIRROR_REFRESH_DELAY, FURNITURE, WINDOW_LANTERNS, CRYSTAL_MODEL, HEDGE, OBSTACLES, WALKER, type Atmosphere, type View } from "./config";
+export type { Atmosphere, View, StationId } from "./config";
+export { STATIONS, FIGURE_IDS } from "./config";
 
 // butik virtual Nayyara (halaman Home): ruang marmer krem dengan tiga jendela lengkung menghadap taman dan masjid,
 // lima manekin bermukena, kamera berpindah antar-stasiun atau digerakkan bebas (drag + W A S D)
 // satuan meter; pintu masuk di +z, tembok jendela di -z
-
-export type Atmosphere = "pagi" | "senja" | "malam";
-export type View = { pos: [number, number, number]; look: [number, number, number] };
-
-// ukuran ruang
-const ROOM = { halfWidth: 6, windowZ: -8, entranceZ: 9.5, height: 5.2 };
-const ROOM_LENGTH = ROOM.entranceZ - ROOM.windowZ;
-const ROOM_CENTER_Z = (ROOM.windowZ + ROOM.entranceZ) / 2;
-
-// path tekstur dan HDR
-const TEXTURE_PATHS = {
-  interior: (name: string, map: string, res: string) => `/textures/interior/${name}_${map}_${res}.webp`,
-  daySkyHdr: "/textures/garden_1k.hdr",
-  logo: "/brand/nayyara-logo-clear.png",
-};
-
-// tekstur PBR Poly Haven (nama, resolusi) dan pengulangannya [x, y] per permukaan
-const PBR = {
-  floor: { name: "marble_01", res: "2k", repeat: [4, 5.8] },
-  plaster: { name: "white_plaster_02", res: "1k" },
-  velvet: { name: "velour_velvet", res: "1k", repeat: [2, 6] },
-} as const;
-const PLASTER_REPEAT = {
-  frontWall: [6, 2.6],
-  sideWall: [8.75, 2.6],
-  // ExtrudeGeometry tembok jendela memakai UV dalam meter
-  windowWall: [0.5, 0.5],
-  ceiling: [6, 8.75],
-} as const;
-
-// stasiun kamera: teks keterangan dan posisi/arah pandang
-export const STATIONS = [
-  { id: "salon", label: "The Salon", kicker: "01 — The Salon", title: "Every piece tells a story.", body: "Tap a marker to take a closer look.", view: { pos: [0.2, 1.65, 9.0], look: [0, 1.3, -1.5] } },
-  { id: "renda", label: "The Prints", kicker: "02 — The Prints", title: "Made to be seen up close.", body: "Bassamah and Chandani, flower by flower.", view: { pos: [-1.1, 1.55, 3.1], look: [-4.4, 1.2, -1.2] } },
-  { id: "polos", label: "Plain & Print", kicker: "03 — Plain & Print", title: "Quiet colour, every day.", body: "Tazzana plain beside Daniyah in navy.", view: { pos: [1.1, 1.55, 3.1], look: [4.4, 1.2, -1.2] } },
-  { id: "duduk", label: "The Lounge", kicker: "04 — The Lounge", title: "Take a seat. Take your time.", body: "Settle in beneath the crystal chandelier.", view: { pos: [-0.6, 1.7, 2.0], look: [4.6, 1.85, 6.6] } },
-  { id: "taman", label: "The Garden", kicker: "05 — The Garden", title: "A window onto the mosque.", body: "See it by day, at sunset or after dark.", view: { pos: [0, 1.6, -4.4], look: [0, 3.2, -40] } },
-] as const satisfies readonly { id: string; label: string; kicker: string; title: string; body: string; view: View }[];
-export type StationId = (typeof STATIONS)[number]["id"];
-
-// manekin: produk awal, posisi lantai (x, z), tinggi alas; alas > 0.2 = alas utama besar
-// satu manekin per motif; id = "<motif>-<warna>" (lihat lib/motifs.config.json)
-export const FIGURE_IDS: readonly string[] = ["mazaya-original", "bassamah-sage", "chandani-peach", "tazzana-maroon", "daniyah-navy"];
-const FIGURES = [
-  { id: "mazaya-original", x: 0, z: -0.6, base: 0.34 },
-  { id: "bassamah-sage", x: -4.3, z: -2.6, base: 0.12 },
-  { id: "chandani-peach", x: -4.3, z: 0.9, base: 0.12 },
-  { id: "tazzana-maroon", x: 4.3, z: -2.6, base: 0.12 },
-  { id: "daniyah-navy", x: 4.3, z: 0.9, base: 0.12 },
-];
-// manekin menghadap titik ini (dekat pintu masuk); penanda "+" berada setinggi dada
-const FIGURE_FACE_TOWARD = { x: 0.4, z: 5 };
-const FIGURE_PIN_HEIGHT = 1.32;
-
-// tiga jendela lengkung runcing di tembok jendela: tengah x, lebar, tinggi kaki lengkung, puncak
-const ARCHES = [
-  { x: 0, w: 2.7, spring: 2.7, apex: 4.4 },
-  { x: -3.6, w: 1.9, spring: 2.3, apex: 3.6 },
-  { x: 3.6, w: 1.9, spring: 2.3, apex: 3.6 },
-];
-
-// plafon turun dengan lampu tersembunyi di tengah ruang
-const CEILING_COVE = { width: 6.4, depth: 9, z: 0 };
-// lampu gantung cincin emas di atas manekin utama
-const RING_CHANDELIER = { x: 0, drop: 1.25, z: -0.6 };
-// meja bundar dekat pintu dan tumpukan mukena terlipat di atasnya (id produk dari bawah ke atas)
-const ROUND_TABLE = { x: -2.1, z: 4.6 };
-const TABLE_STACKS = [
-  { x: -0.25, z: 0.1, rotY: 0.3, products: ["tazzana-broken-white", "chandani-champagne", "bassamah-sage", "mazaya-butter"] },
-  { x: 0.28, z: -0.18, rotY: -0.4, products: ["daniyah-navy", "tazzana-maroon", "chandani-lilac"] },
-];
-// karpet area duduk dan karpet bundar di bawah meja
-const LOUNGE_RUG = { x: 3.45, z: 5.4, w: 3.6, d: 2.7 };
-const ROUND_RUG = { radius: 1.25 };
-// rak gantung emas di kiri dengan mukena tergantung
-const HANGING_RAIL = { x: -4.85, z: 3.3, length: 1.7, products: ["tazzana-broken-white", "bassamah-dusty-pink", "chandani-mint", "mazaya-baby-blue", "daniyah-emerald", "tazzana-navy", "mazaya-burgundy"] };
-// lemari dinding berlampu (kiri belakang pintu): rak setinggi levels, tumpukan kiri/kanan tiap rak
-const SHELF = {
-  wallGap: 0.22,
-  z: 6.2,
-  width: 2.3,
-  height: 2.5,
-  levels: [0.55, 1.15, 1.75, 2.35],
-  stacks: [
-    ["tazzana-broken-white", "chandani-sky", "bassamah-dusty-blue"],
-    ["daniyah-black", "tazzana-olive"],
-    ["bassamah-mocha", "mazaya-terracotta", "chandani-peach"],
-    ["daniyah-maroon", "mazaya-olive"],
-    ["chandani-champagne", "daniyah-cream", "bassamah-navy"],
-    ["mazaya-butter", "tazzana-black", "chandani-lilac"],
-  ],
-};
-// cermin lengkung di kedua tembok samping, peta pantulnya dirender sekali oleh CubeCamera
-const MIRRORS = { z: -0.25, cubeCameraPosition: [0, 1.6, -0.3] as const, resolution: 256 };
-// lampu dinding emas (z) di tembok samping dan lampu sorot tanam di plafon (x, jarak antar lampu)
-const SCONCE_Z = [-4.35, 3.85];
-const DOWNLIGHTS = { x: [-4.6, 4.6], spacing: 2.6 };
-// lampu kristal tergantung di atas area duduk dan meja pajang
-const CRYSTAL_CHANDELIERS = [
-  [3.45, 5.4],
-  [-2.1, 4.6],
-] as const;
-
-// luar ruangan: rumput, jalan setapak, masjid, kabut
-const GARDEN = { lawnRadius: 220, pathWidth: 3, pathLength: 46, mosqueZ: -58 };
-const FOG = { color: "#d8e2ea", near: 30, far: 200 };
-const SKY_ROTATION_Y = -1.494;
-
-// matahari (directional light) dan bayangannya
-const SUN_SHADOW = { mapSize: 2048, left: -8, right: 8, top: 10, bottom: -10, near: 1, far: 50, bias: -0.0004, normalBias: 0.03 };
-// shadow map berhenti dihitung ulang bila jarak kuadrat matahari ke posisi tujuannya di bawah ini (m²)
-const SHADOW_SETTLE = 1e-8;
-// jumlah frame shadow map dihitung ulang setelah isi butik berubah (selesai dimuat, ganti kain)
-const SHADOW_REFRESH_FRAMES = 3;
-const HEMI = { sky: "#fff8ee", ground: "#d8cbb8", intensity: 0.6 };
-// lampu-lampu dalam ruang: warna, jarak jangkau, peluruhan
-const FIGURE_SPOTLIGHT = { color: "#ffe2b8", distance: 9, angle: 0.42, penumbra: 0.75, decay: 1.4 };
-const CHANDELIER_LIGHT = { color: "#ffd9a8", distance: 9, decay: 1.6, drop: 1.3 };
-const WARM_LAMPS: { color: string; distance: number; decay: number; pos: readonly [number, number, number] }[] = [
-  ...CRYSTAL_CHANDELIERS.map(([x, z]) => ({ color: "#ffd6a0", distance: 7, decay: 1.6, pos: [x, ROOM.height - 1.0, z] as const })),
-  { color: "#ffd9ae", distance: 4, decay: 1.8, pos: [ROOM.halfWidth - 0.35, 2.5, -4.35] as const },
-  { color: "#ffd9ae", distance: 4, decay: 1.8, pos: [ROOM.halfWidth - 0.35, 2.5, 3.85] as const },
-  { color: "#ffd9ae", distance: 4, decay: 1.8, pos: [-ROOM.halfWidth + 0.35, 2.5, -4.35] as const },
-];
-// lampu taman di depan masjid (menyala saat malam)
-const PORCH_LIGHT = { color: "#ffd29a", distance: 30, decay: 1.2, pos: [0, 3, -48] as const };
-// pengali intensitas lampu terhadap nilai "lamps"/"night" suasana
-const LAMP_STRENGTH = { spot: 14, chandelier: 6, warm: 3, porch: 60 };
-
-// suasana pagi/senja/malam: matahari, environment, lampu, exposure, kabut, tingkat malam
-type Look = {
-  sun: { color: string; intensity: number; pos: [number, number, number] };
-  env: number;
-  lamps: number;
-  exposure: number;
-  fog: string;
-  night: number;
-};
-const LOOKS: Record<Atmosphere, Look> = {
-  pagi: { sun: { color: "#fff0d8", intensity: 3.4, pos: [-4, 9, -18] }, env: 0.85, lamps: 0.5, exposure: 1.0, fog: "#d8e2ea", night: 0 },
-  senja: { sun: { color: "#ff9d5c", intensity: 2.6, pos: [-9, 3.4, -18] }, env: 0.5, lamps: 1.5, exposure: 0.98, fog: "#e7b49a", night: 0.35 },
-  malam: { sun: { color: "#8ea6ff", intensity: 0.35, pos: [5, 10, -18] }, env: 0.2, lamps: 2.6, exposure: 1.05, fog: "#1a2032", night: 1 },
-};
-// kecepatan peralihan suasana dan jeda sebelum cermin dirender ulang (ms)
-const ATMOSPHERE_EASE = 2.5;
-// seberapa kuat probe cahaya ruangan dipakai sebagai cahaya sekitar (cahaya langsung sudah ada di dalamnya)
-const PROBE_GAIN = 0.8;
-const MIRROR_REFRESH_DELAY = 2200;
-
-// perabot Poly Haven: model, posisi lantai (x, z), rotasi Y, skala, tinggi alas y
-const FURNITURE: { model: string; x: number; z: number; rotY?: number; scale?: number; y?: number }[] = [
-  { model: "potted_plant_02", x: -5.1, z: ROOM.windowZ + 0.8, rotY: 0.4, scale: 1.7 },
-  { model: "potted_plant_02", x: 5.1, z: ROOM.windowZ + 0.8, rotY: 2.1, scale: 1.7 },
-  { model: "potted_plant_02", x: 5.0, z: 8.3, rotY: 1, scale: 1.5 },
-  { model: "antique_ceramic_vase_01", x: -2.1 + 0.05, z: 4.6 + 0.3, rotY: 0, scale: 0.75, y: 0.785 },
-  { model: "potted_plant_04", x: -2.1 + 0.32, z: 4.6 + 0.28, rotY: 0, scale: 1.2, y: 0.785 },
-  // ruang duduk: sofa, kursi berlengan, meja kopi marmer
-  { model: "Sofa_01", x: ROOM.halfWidth - 0.5, z: 5.4, rotY: -Math.PI / 2, scale: 1.3 },
-  { model: "ArmChair_01", x: 3.5, z: 3.95, rotY: 0, scale: 1.05 },
-  { model: "ArmChair_01", x: 3.0, z: 6.95, rotY: Math.atan2(3.45 - 3.0, 5.4 - 6.95), scale: 1.05 },
-  { model: "coffee_table_round_01", x: 3.5, z: 5.4, rotY: 0, scale: 0.95 },
-  { model: "book_encyclopedia_set_01", x: 3.35, z: 5.25, rotY: 0.4, scale: 0.6, y: 0.465 },
-  { model: "brass_vase_03", x: 3.75, z: 5.6, rotY: 0, scale: 1.6, y: 0.465 },
-  { model: "side_table_tall_01", x: ROOM.halfWidth - 0.4, z: 3.95, rotY: 0, scale: 1 },
-  { model: "potted_plant_04", x: ROOM.halfWidth - 0.4, z: 3.95, rotY: 0, scale: 1.3, y: 0.76 },
-  { model: "wicker_basket_02", x: -4.85, z: 4.45, rotY: 0.3, scale: 1.1 },
-  { model: "ceramic_vase_01", x: -5.3, z: 8.6, rotY: 0, scale: 1.8 },
-  // konsol di kedua sisi jendela dengan jam, buku, vas, bingkai
-  { model: "ClassicConsole_01", x: -ROOM.halfWidth + 0.32, z: -5.2, rotY: Math.PI / 2, scale: 1 },
-  { model: "ClassicConsole_01", x: ROOM.halfWidth - 0.32, z: -5.2, rotY: -Math.PI / 2, scale: 1 },
-  { model: "mantel_clock_01", x: -ROOM.halfWidth + 0.3, z: -5.2, rotY: Math.PI / 2, scale: 1.3, y: 0.95 },
-  { model: "book_encyclopedia_set_01", x: ROOM.halfWidth - 0.3, z: -5.55, rotY: -Math.PI / 2, scale: 0.55, y: 0.95 },
-  { model: "antique_ceramic_vase_01", x: ROOM.halfWidth - 0.3, z: -4.75, rotY: 0, scale: 0.8, y: 0.95 },
-  { model: "brass_vase_03", x: -ROOM.halfWidth + 0.3, z: -5.7, rotY: 0, scale: 1.6, y: 0.95 },
-  { model: "Lantern_01", x: -ROOM.halfWidth + 0.3, z: -4.7, rotY: 0, scale: 1.3, y: 0.95 },
-  { model: "fancy_picture_frame_01", x: -ROOM.halfWidth + 0.03, z: -5.2, rotY: Math.PI / 2, scale: 2.2, y: 1.55 },
-  { model: "fancy_picture_frame_01", x: ROOM.halfWidth - 0.03, z: -5.2, rotY: -Math.PI / 2, scale: 2.2, y: 1.55 },
-];
-// lentera di dekat jendela (dimuat setelah lampu kristal)
-const WINDOW_LANTERNS = [
-  { model: "Lantern_01", x: -1.1, z: ROOM.windowZ + 0.6, rotY: 0, scale: 1.6, y: 0 },
-  { model: "Lantern_01", x: 1.1, z: ROOM.windowZ + 0.6, rotY: 0.6, scale: 1.6, y: 0 },
-];
-const CRYSTAL_MODEL = { model: "Chandelier_03", scale: 1.15, hangHeight: 1.04 };
-// pagar semak di luar jendela dan di kaki masjid
-const HEDGE = { model: "shrub_04", count: 60, seed: 21 };
 
 // suasana otomatis menurut jam setempat (pilihan "Auto")
 export function atmosphereNow(d = new Date()): Atmosphere {
@@ -782,7 +599,7 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
     mirrorTimer = setTimeout(() => (cubeDirty = 2), instant ? 0 : MIRROR_REFRESH_DELAY);
     atmosphere = a;
     refreshShadow();
-    const l = LOOKS[a];
+    const l = ATMOSPHERE_LOOKS[a];
     Object.assign(goal, { sunI: l.sun.intensity, env: l.env, lamps: l.lamps, exposure: l.exposure, night: l.night });
     sunColorGoal.set(l.sun.color);
     sunPosGoal.fromArray(l.sun.pos);
@@ -959,33 +776,6 @@ export function createBoutique(renderer: THREE.WebGLRenderer, events: BoutiqueEv
     },
   };
 }
-
-// lingkaran penghalang (x, z, jari-jari) yang tidak bisa ditembus saat berjalan
-const OBSTACLES = [
-  ...FIGURES.map((f) => ({ x: f.x, z: f.z, r: f.base > 0.2 ? 1.45 : 0.95 })),
-  { x: -2.1, z: 4.6, r: 1.1 },
-  { x: 3.6, z: 5.4, r: 2.0 },
-  { x: -4.85, z: 2.8, r: 0.75 },
-  { x: -4.85, z: 3.8, r: 0.75 },
-  { x: -5.5, z: 6.2, r: 1.25 },
-  { x: -5.6, z: -5.2, r: 0.95 },
-  { x: 5.6, z: -5.2, r: 0.95 },
-  { x: 0, z: ROOM.windowZ + 1.1, r: 1.1 },
-];
-
-// kamera berjalan: kepekaan drag, batas menunduk/mendongak, kecepatan jalan/putar, lama pindah stasiun, jarak ke tembok
-const WALKER = {
-  lookSpeedX: 0.0042,
-  lookSpeedY: 0.0036,
-  minPitch: -0.9,
-  maxPitch: 0.75,
-  walkSpeed: 2.2,
-  turnSpeed: 1.4,
-  travelSeconds: 1.7,
-  sideWallGap: 0.6,
-  windowWallGap: 0.8,
-  entranceWallGap: 0.6,
-};
 
 // kamera orang pertama: drag untuk melihat, W A S D / panah untuk berjalan, goTo() untuk pindah stasiun
 export function createWalker(camera: THREE.PerspectiveCamera) {

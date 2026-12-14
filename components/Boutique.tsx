@@ -10,19 +10,9 @@ import { homeShapeOf } from "@/lib/motifs";
 import { createExterior } from "@/lib/exterior";
 import { createPost } from "@/lib/post";
 import { findProduct } from "@/lib/products";
+import { BOUTIQUE_CAMERA, BOUTIQUE_MAX_PIXEL_RATIO, MAX_FRAME_DT, PIN_MAX_DISTANCE, ENTER_DURATION, ATMOSPHERE_BUTTONS } from "@/lib/config";
 
 type Engine = ReturnType<typeof createBoutique>;
-
-// kamera butik: fov layar lebar / layar tegak (pandangan lebih lebar), batas dekat-jauh
-const CAMERA = { fov: 50, portraitFov: 66, portraitBelowAspect: 0.8, near: 0.05, far: 400 };
-// batas pixel ratio supaya ringan di layar retina
-const MAX_PIXEL_RATIO = 1.75;
-// langkah waktu maksimum per frame (detik), supaya animasi tidak melompat setelah tab tertunda
-const MAX_FRAME_DT = 0.05;
-// penanda "+" hanya tampil bila manekin sedekat ini (meter)
-const PIN_MAX_DISTANCE = 13;
-// durasi animasi masuk setelah selesai dimuat (ms)
-const ENTER_DURATION = 900;
 
 // sudah pernah masuk lewat pintu: kembali ke Home dari halaman lain langsung di dalam butik.
 // Muat ulang atau kunjungan baru dimulai dari luar lagi.
@@ -42,14 +32,6 @@ function alreadyInside() {
 // logo di layar loading
 // eslint-disable-next-line @next/next/no-img-element
 const LOADER_LOGO = <img src="/brand/nayyara-logo-clear.png" alt="Nayyara, Simplicity Choice" width={150} height={78} />;
-
-// tombol pilihan suasana
-const ATMOS: { id: Atmosphere | "auto"; label: string; icon: string }[] = [
-  { id: "pagi", label: "Day", icon: "☀" },
-  { id: "senja", label: "Sunset", icon: "◐" },
-  { id: "malam", label: "Evening", icon: "☾" },
-  { id: "auto", label: "Auto", icon: "" },
-];
 
 // halaman Home: butik virtual layar penuh (lib/boutique.ts) dengan antarmuka di atasnya
 export default function Boutique() {
@@ -73,7 +55,7 @@ export default function Boutique() {
     if (!mount) return;
 
     // kamera perspektif (aspect diatur saat resize)
-    const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, CAMERA.near, CAMERA.far);
+    const camera = new THREE.PerspectiveCamera(BOUTIQUE_CAMERA.fov, 1, BOUTIQUE_CAMERA.near, BOUTIQUE_CAMERA.far);
 
     // renderer WebGL; bila gagal, tampilkan pesan dan tautan ke koleksi
     let renderer: THREE.WebGLRenderer;
@@ -84,7 +66,7 @@ export default function Boutique() {
       queueMicrotask(() => setPhase("failed"));
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, BOUTIQUE_MAX_PIXEL_RATIO));
     renderer.debug.onShaderError = () => setPhase("failed");
     mount.appendChild(renderer.domElement);
 
@@ -178,7 +160,7 @@ export default function Boutique() {
       renderer.setSize(w, h);
       post.setSize(w, h, renderer.getPixelRatio());
       camera.aspect = w / h;
-      camera.fov = w / h < CAMERA.portraitBelowAspect ? CAMERA.portraitFov : CAMERA.fov;
+      camera.fov = w / h < BOUTIQUE_CAMERA.portraitBelowAspect ? BOUTIQUE_CAMERA.portraitFov : BOUTIQUE_CAMERA.fov;
       camera.updateProjectionMatrix();
       outside?.resize(w, h);
       outsidePost?.setSize(w, h, renderer.getPixelRatio());
@@ -379,7 +361,7 @@ export default function Boutique() {
 
       <div className="atmos" role="radiogroup" aria-label="Atmosphere">
         <span className="atmos__label">Atmosphere</span>
-        {ATMOS.map((a) => (
+        {ATMOSPHERE_BUTTONS.map((a) => (
           <button key={a.id} type="button" role="radio" aria-checked={atmos === a.id} onClick={() => setAtmos(a.id)}>
             {a.icon && <span aria-hidden="true">{a.icon}</span>}
             {a.label}
