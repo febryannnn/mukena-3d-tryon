@@ -4,20 +4,7 @@
 import * as THREE from "three";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { envModel, envParts } from "./envAssets";
-
-export const DOOR = { width: 1.9, height: 3.3 };
-/** lama animasi masuk (detik): pintu terbuka lalu kamera berjalan menembusnya */
-export const ENTER_SECONDS = 2.6;
-
-const VIEW = { fov: 42, halfWidth: 7.6, minDistance: 14.5, maxDistance: 27, eye: 1.9, lookY: 2.9 };
-const SKY = { url: "/textures/garden_1k.hdr", rotation: -1.494, intensity: 0.75, blur: 0.02 };
-const DISPLAY = [
-  // etalase di balik kaca: gambar mukena (berlatar transparan), x tengah
-  { still: "bassamah-sage", x: -5.0 },
-  { still: "mazaya-original", x: -3.2 },
-  { still: "tazzana-maroon", x: 3.3 },
-  { still: "daniyah-navy", x: 5.0 },
-];
+import { EXTERIOR_DOOR, EXTERIOR_ENTER_SECONDS, EXTERIOR_VIEW, EXTERIOR_SKY, EXTERIOR_DISPLAY } from "./config";
 
 function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat: [number, number] = [1, 1]) {
   const c = document.createElement("canvas");
@@ -113,7 +100,7 @@ export type Exterior = ReturnType<typeof createExterior>;
 
 export function createExterior(renderer: THREE.WebGLRenderer) {
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(VIEW.fov, 1, 0.1, 400);
+  const camera = new THREE.PerspectiveCamera(EXTERIOR_VIEW.fov, 1, 0.1, 400);
   const owned: { dispose: () => void }[] = [];
   const own = <T extends { dispose: () => void }>(x: T) => (owned.push(x), x);
   let disposed = false;
@@ -162,12 +149,12 @@ export function createExterior(renderer: THREE.WebGLRenderer) {
 
   // lantai bawah: pilar plester di antara dua jendela besar dan ceruk pintu
   const H = 3.9;
-  const half = DOOR.width / 2;
+  const half = EXTERIOR_DOOR.width / 2;
   box(-6.6, -6.0, 0, H, -0.5, 0, plaster);
   box(6.0, 6.6, 0, H, -0.5, 0, plaster);
   box(-2.3, -half, 0.1, H, -0.6, -0.1, woodDark);
   box(half, 2.3, 0.1, H, -0.6, -0.1, woodDark);
-  box(-half, half, DOOR.height + 0.1, H, -0.6, -0.1, woodDark);
+  box(-half, half, EXTERIOR_DOOR.height + 0.1, H, -0.6, -0.1, woodDark);
   for (const s of [-1, 1]) {
     const x0 = s < 0 ? -6.0 : 2.3;
     const x1 = s < 0 ? -2.3 : 6.0;
@@ -185,7 +172,7 @@ export function createExterior(renderer: THREE.WebGLRenderer) {
   }
 
   // etalase: mukena dari gambar katalog
-  for (const d of DISPLAY) {
+  for (const d of EXTERIOR_DISPLAY) {
     const mat = own(new THREE.MeshBasicMaterial({ transparent: true, color: "#e8ded0", visible: false }));
     mat.map = own(loader.load(`/stills/${d.still}-penuh.webp`, () => (mat.visible = true)));
     mat.map.colorSpace = THREE.SRGBColorSpace;
@@ -226,18 +213,18 @@ export function createExterior(renderer: THREE.WebGLRenderer) {
   add(new THREE.PlaneGeometry(1.75, 0.91), logoMat, 5.0, U0 + 1.1, -0.35, scene, false);
 
   // ceruk di balik pintu: cahaya hangat dari dalam
-  add(new THREE.PlaneGeometry(DOOR.width + 0.1, H), showroom, 0, H / 2, -1.6, scene, false);
-  box(-half - 0.05, half + 0.05, DOOR.height + 0.1, H, -1.6, -0.6, plaster);
-  box(-half - 0.05, -half, 0.1, DOOR.height + 0.1, -1.6, -0.55, plaster);
-  box(half, half + 0.05, 0.1, DOOR.height + 0.1, -1.6, -0.55, plaster);
+  add(new THREE.PlaneGeometry(EXTERIOR_DOOR.width + 0.1, H), showroom, 0, H / 2, -1.6, scene, false);
+  box(-half - 0.05, half + 0.05, EXTERIOR_DOOR.height + 0.1, H, -1.6, -0.6, plaster);
+  box(-half - 0.05, -half, 0.1, EXTERIOR_DOOR.height + 0.1, -1.6, -0.55, plaster);
+  box(half, half + 0.05, 0.1, EXTERIOR_DOOR.height + 0.1, -1.6, -0.55, plaster);
   box(-half, half, 0.08, 0.12, -1.6, -0.2, step);
 
   // pintu pivot kayu dengan alur vertikal dan gagang emas panjang
   const hinge = new THREE.Group();
   hinge.position.set(-half + 0.02, 0.11, -0.2);
   scene.add(hinge);
-  const w = DOOR.width - 0.04;
-  const h = DOOR.height - 0.03;
+  const w = EXTERIOR_DOOR.width - 0.04;
+  const h = EXTERIOR_DOOR.height - 0.03;
   const doorMeshes: THREE.Object3D[] = [add(new THREE.BoxGeometry(w, h, 0.09), wood, w / 2, h / 2, 0, hinge)];
   for (let x = 0.24; x < w - 0.1; x += 0.24) doorMeshes.push(add(new THREE.BoxGeometry(0.012, h - 0.12, 0.012), frame, x, h / 2, 0.047, hinge, false));
   doorMeshes.push(add(new THREE.CylinderGeometry(0.022, 0.022, 1.3, 16), gold, w - 0.22, 1.45, 0.13, hinge));
@@ -268,14 +255,14 @@ export function createExterior(renderer: THREE.WebGLRenderer) {
 
   // langit dan pantulan dari HDR taman
   scene.background = new THREE.Color("#cfdbe6");
-  scene.backgroundRotation.y = scene.environmentRotation.y = SKY.rotation;
-  scene.environmentIntensity = SKY.intensity;
-  const sky = new HDRLoader().loadAsync(SKY.url).then((hdr) => {
+  scene.backgroundRotation.y = scene.environmentRotation.y = EXTERIOR_SKY.rotation;
+  scene.environmentIntensity = EXTERIOR_SKY.intensity;
+  const sky = new HDRLoader().loadAsync(EXTERIOR_SKY.url).then((hdr) => {
     if (disposed) return hdr.dispose();
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     own(hdr);
     scene.background = scene.environment = hdr;
-    scene.backgroundBlurriness = SKY.blur;
+    scene.backgroundBlurriness = EXTERIOR_SKY.blur;
   });
 
   // tanaman: pot di kanan-kiri pintu, semak di kaki tembok, rumpun rumput di tepi jalan
@@ -328,10 +315,10 @@ export function createExterior(renderer: THREE.WebGLRenderer) {
   const ready = Promise.all([sky, garden]).then(() => undefined);
 
   // kamera: jarak mengikuti bentuk layar supaya seluruh rumah terlihat
-  let distance = VIEW.minDistance;
+  let distance = EXTERIOR_VIEW.minDistance;
   const resize = (width: number, height: number) => {
     camera.aspect = width / height;
-    distance = THREE.MathUtils.clamp(VIEW.halfWidth / (Math.tan(THREE.MathUtils.degToRad(VIEW.fov / 2)) * camera.aspect), VIEW.minDistance, VIEW.maxDistance);
+    distance = THREE.MathUtils.clamp(EXTERIOR_VIEW.halfWidth / (Math.tan(THREE.MathUtils.degToRad(EXTERIOR_VIEW.fov / 2)) * camera.aspect), EXTERIOR_VIEW.minDistance, EXTERIOR_VIEW.maxDistance);
     camera.updateProjectionMatrix();
   };
 
@@ -358,11 +345,11 @@ export function createExterior(renderer: THREE.WebGLRenderer) {
   const tick = (dt: number) => {
     renderer.toneMappingExposure = 1;
     look.lerp(pointer, 1 - Math.exp(-dt * 3));
-    from.set(look.x * 1.1, VIEW.eye + look.y * 0.4, distance);
-    target.set(0, VIEW.lookY, 0);
+    from.set(look.x * 1.1, EXTERIOR_VIEW.eye + look.y * 0.4, distance);
+    target.set(0, EXTERIOR_VIEW.lookY, 0);
     if (entering >= 0) {
       entering += dt;
-      const t = Math.min(1, entering / ENTER_SECONDS);
+      const t = Math.min(1, entering / EXTERIOR_ENTER_SECONDS);
       hinge.rotation.y = ease(Math.min(1, t / 0.55)) * 1.45; // pintu membuka ke dalam
       const walk = ease(THREE.MathUtils.clamp((t - 0.2) / 0.8, 0, 1));
       from.lerp(new THREE.Vector3(0.15, 1.65, -0.35), walk);
