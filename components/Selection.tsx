@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 /* eslint-disable @next/next/no-img-element */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { findProduct } from "@/lib/products";
 
 // "Pilihan Anda": daftar mukena yang ingin ditanyakan (bukan keranjang belanja; toko menjawab lewat chat).
@@ -57,20 +57,19 @@ export function useSelection() {
 
 function SelectionDrawer() {
   const { ids, remove, open, setOpen } = useSelection();
+  const ref = useRef<HTMLDialogElement>(null);
+  // showModal(): peramban yang mengunci fokus, menangani Escape, dan mengembalikan fokus setelah ditutup
   useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [open, setOpen]);
+    if (open) ref.current?.showModal();
+    else ref.current?.close();
+  }, [open]);
 
   return (
-    <div className="drawer" data-open={open || undefined} aria-hidden={!open}>
-      <button className="drawer__scrim" type="button" tabIndex={open ? 0 : -1} aria-label="Close selection" onClick={() => setOpen(false)} />
-      <aside className="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="drawer-h">
+    <dialog ref={ref} className="drawer" aria-labelledby="drawer-h" onClose={() => setOpen(false)} onClick={(e) => e.target === ref.current && setOpen(false)}>
+      <div className="drawer__panel">
         <header className="drawer__head">
           <p className="kicker">Your selection</p>
-          <button className="icon-btn" type="button" tabIndex={open ? 0 : -1} aria-label="Close" onClick={() => setOpen(false)}>
+          <button className="icon-btn" type="button" aria-label="Close" onClick={() => setOpen(false)}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.3" /></svg>
           </button>
         </header>
@@ -84,8 +83,8 @@ function SelectionDrawer() {
                   <img src={`/stills/${id}-penuh.webp`} alt="" width={90} height={120} />
                   <div>
                     <p className="kicker">{p.series}</p>
-                    <Link className="drawer__name" href={`/produk/${id}`} tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}>{p.name}</Link>
-                    <button className="text-btn" type="button" tabIndex={open ? 0 : -1} onClick={() => remove(id)}>Remove</button>
+                    <Link className="drawer__name" href={`/produk/${id}`} onClick={() => setOpen(false)}>{p.name}</Link>
+                    <button className="text-btn" type="button" onClick={() => remove(id)}>Remove</button>
                   </div>
                 </li>
               );
@@ -95,13 +94,13 @@ function SelectionDrawer() {
           <p className="muted">Choose &ldquo;Add to selection&rdquo; on the pieces you like, then ask about them all at once.</p>
         )}
         <div className="drawer__foot">
-          <Link className="btn btn--dark btn--block" href={`/kontak?pilihan=${ids.join(",")}#tanya`} tabIndex={open ? 0 : -1} aria-disabled={!ids.length || undefined} onClick={() => setOpen(false)}>
+          <Link className="btn btn--dark btn--block" href={`/kontak?pilihan=${ids.join(",")}#tanya`} aria-disabled={!ids.length || undefined} onClick={() => setOpen(false)}>
             Enquire about these
             <span aria-hidden="true">→</span>
           </Link>
           <p className="fineprint">Sent as an enquiry, not an order.</p>
         </div>
-      </aside>
-    </div>
+      </div>
+    </dialog>
   );
 }
