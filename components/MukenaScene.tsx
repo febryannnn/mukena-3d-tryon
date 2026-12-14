@@ -5,22 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { loadMukena, type Mukena } from "@/lib/mukena";
 import { buildSet, createStudioEnvironment, lookOf, type SetId } from "@/lib/stage";
-
-// kamera: fov layar lebar / layar tegak (seluruh model tetap masuk), batas dekat-jauh, posisi awal
-const CAMERA = { fov: 32, portraitFov: 38, portraitBelowAspect: 0.9, near: 0.1, far: 100, position: [0.4, 1.25, 4.0] as const };
-// orbit: titik putar di tengah tubuh model, jarak terdekat, kamera tidak menembus lantai
-const CONTROLS = { target: [0, 0.92, 0] as const, minDistance: 1.2, maxPolarAngle: Math.PI / 2 - 0.05 };
-// warna latar awal sebelum set dipasang
-const INITIAL_BACKGROUND = 0x6f6d69;
-const MAX_PIXEL_RATIO = 2;
-// posisi lampu (warna dan intensitas tiap set ada di lib/stage.ts)
-const KEY_LIGHT_POSITION = [-2.8, 3.6, 3.6] as const;
-const FILL_LIGHT_POSITION = [3.2, 1.8, 3] as const;
-const RIM_LIGHT_POSITION = [2.4, 3.4, -3.2] as const;
-// bayangan lampu key: resolusi peta, batas kamera bayangan, bias
-const KEY_SHADOW = { mapSize: 2048, left: -3, right: 3, top: 3.5, bottom: -1.5, near: 1, far: 14, bias: -0.0004, normalBias: 0.02 };
-// lampu sorot hangat ke dinding (dipakai set coklat): warna, sudut, penumbra, decay, posisi, arah
-const POOL_LIGHT = { color: 0xffd9ae, angle: 0.55, penumbra: 1, decay: 1.6, position: [-3.4, 2.6, 3.4] as const, target: [-0.6, 1.4, -2.7] as const };
+import { PRODUCT_CAMERA, PRODUCT_CONTROLS, PRODUCT_INITIAL_BACKGROUND, PRODUCT_MAX_PIXEL_RATIO, PRODUCT_KEY_LIGHT_POSITION, PRODUCT_FILL_LIGHT_POSITION, PRODUCT_RIM_LIGHT_POSITION, PRODUCT_KEY_SHADOW, PRODUCT_POOL_LIGHT } from "@/lib/config";
 
 // penampil 3D halaman produk: model di panggung photoshoot (lib/stage.ts), bisa diputar dan di-zoom
 export default function MukenaScene({ variant, pose, setId, perabot }: { variant: string; pose: string; setId: SetId; perabot: boolean }) {
@@ -42,11 +27,11 @@ export default function MukenaScene({ variant, pose, setId, perabot }: { variant
 
     // scene dengan warna latar
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(INITIAL_BACKGROUND);
+    scene.background = new THREE.Color(PRODUCT_INITIAL_BACKGROUND);
 
     // kamera perspektif (aspect diatur saat resize)
-    const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, CAMERA.near, CAMERA.far);
-    camera.position.set(...CAMERA.position);
+    const camera = new THREE.PerspectiveCamera(PRODUCT_CAMERA.fov, 1, PRODUCT_CAMERA.near, PRODUCT_CAMERA.far);
+    camera.position.set(...PRODUCT_CAMERA.position);
 
     // renderer: antialias, tone mapping netral, bayangan PCF; bila WebGL gagal tampilkan pesan
     let renderer: THREE.WebGLRenderer;
@@ -57,7 +42,7 @@ export default function MukenaScene({ variant, pose, setId, perabot }: { variant
       queueMicrotask(() => setStatus("failed"));
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, PRODUCT_MAX_PIXEL_RATIO));
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -69,28 +54,28 @@ export default function MukenaScene({ variant, pose, setId, perabot }: { variant
 
     // lampu key (memberi bayangan), fill, rim, hemisphere, dan sorot dinding
     const key = new THREE.DirectionalLight();
-    key.position.set(...KEY_LIGHT_POSITION);
+    key.position.set(...PRODUCT_KEY_LIGHT_POSITION);
     key.castShadow = true;
-    key.shadow.mapSize.set(KEY_SHADOW.mapSize, KEY_SHADOW.mapSize);
-    Object.assign(key.shadow.camera, { left: KEY_SHADOW.left, right: KEY_SHADOW.right, top: KEY_SHADOW.top, bottom: KEY_SHADOW.bottom, near: KEY_SHADOW.near, far: KEY_SHADOW.far });
-    key.shadow.bias = KEY_SHADOW.bias;
-    key.shadow.normalBias = KEY_SHADOW.normalBias;
+    key.shadow.mapSize.set(PRODUCT_KEY_SHADOW.mapSize, PRODUCT_KEY_SHADOW.mapSize);
+    Object.assign(key.shadow.camera, { left: PRODUCT_KEY_SHADOW.left, right: PRODUCT_KEY_SHADOW.right, top: PRODUCT_KEY_SHADOW.top, bottom: PRODUCT_KEY_SHADOW.bottom, near: PRODUCT_KEY_SHADOW.near, far: PRODUCT_KEY_SHADOW.far });
+    key.shadow.bias = PRODUCT_KEY_SHADOW.bias;
+    key.shadow.normalBias = PRODUCT_KEY_SHADOW.normalBias;
     const fill = new THREE.DirectionalLight();
-    fill.position.set(...FILL_LIGHT_POSITION);
+    fill.position.set(...PRODUCT_FILL_LIGHT_POSITION);
     const rim = new THREE.DirectionalLight();
-    rim.position.set(...RIM_LIGHT_POSITION);
+    rim.position.set(...PRODUCT_RIM_LIGHT_POSITION);
     const hemi = new THREE.HemisphereLight();
-    const pool = new THREE.SpotLight(POOL_LIGHT.color, 0, 0, POOL_LIGHT.angle, POOL_LIGHT.penumbra, POOL_LIGHT.decay);
-    pool.position.set(...POOL_LIGHT.position);
-    pool.target.position.set(...POOL_LIGHT.target);
+    const pool = new THREE.SpotLight(PRODUCT_POOL_LIGHT.color, 0, 0, PRODUCT_POOL_LIGHT.angle, PRODUCT_POOL_LIGHT.penumbra, PRODUCT_POOL_LIGHT.decay);
+    pool.position.set(...PRODUCT_POOL_LIGHT.position);
+    pool.target.position.set(...PRODUCT_POOL_LIGHT.target);
     scene.add(key, fill, rim, hemi, pool, pool.target);
 
     // OrbitControls: drag untuk memutar, scroll untuk zoom
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(...CONTROLS.target);
+    controls.target.set(...PRODUCT_CONTROLS.target);
     controls.enableDamping = true;
-    controls.minDistance = CONTROLS.minDistance;
-    controls.maxPolarAngle = CONTROLS.maxPolarAngle;
+    controls.minDistance = PRODUCT_CONTROLS.minDistance;
+    controls.maxPolarAngle = PRODUCT_CONTROLS.maxPolarAngle;
 
     // pasang set (latar + perabot + warna lampu) dan kain sesuai pilihan sekarang
     let stage: ReturnType<typeof buildSet> | null = null;
@@ -149,7 +134,7 @@ export default function MukenaScene({ variant, pose, setId, perabot }: { variant
       const { clientWidth: w, clientHeight: h } = mount;
       renderer.setSize(w, h);
       camera.aspect = w / h;
-      camera.fov = w / h < CAMERA.portraitBelowAspect ? CAMERA.portraitFov : CAMERA.fov;
+      camera.fov = w / h < PRODUCT_CAMERA.portraitBelowAspect ? PRODUCT_CAMERA.portraitFov : PRODUCT_CAMERA.fov;
       camera.updateProjectionMatrix();
     };
     resize();
