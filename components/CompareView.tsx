@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+/* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
 import { useSelection } from "@/components/Selection";
 import { formatIdr, infoOf, type Range, type SeriesInfo } from "@/lib/info.config";
@@ -8,7 +9,6 @@ import { findProduct, type Product } from "@/lib/products";
 
 const MAX = 3;
 const range = (r: Range | undefined, unit: string) => (r ? `${r[0]}–${r[1]} ${unit}` : "–");
-const halal = (i?: SeriesInfo) => (i?.halal === "ada" ? "Ada" : i?.halal === "belum" ? "Belum ada" : "–");
 
 const ROWS: { label: string; get: (p: Product, i?: SeriesInfo) => string }[] = [
   { label: "Motif", get: (p) => p.series },
@@ -19,7 +19,6 @@ const ROWS: { label: string; get: (p: Product, i?: SeriesInfo) => string }[] = [
   { label: "Harga", get: (_, i) => (i?.priceIdr ? formatIdr(i.priceIdr) : "Tanya toko") },
   { label: "Berat badan", get: (_, i) => range(i?.fitBB, "kg") },
   { label: "Tinggi badan", get: (_, i) => range(i?.fitTB, "cm") },
-  { label: "Sertifikat halal", get: (_, i) => halal(i) },
 ];
 
 export default function CompareView() {
