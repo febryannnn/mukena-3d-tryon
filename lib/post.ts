@@ -7,17 +7,7 @@ import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
-
-export const POST = {
-  msaaSamples: 4,
-  // resolutionScale: AO dihitung di ukuran layar × nilai ini (0.5 = setengah), jauh lebih ringan
-  ao: { radius: 0.55, thickness: 1.4, distanceExponent: 1.2, distanceFallOff: 1, scale: 1.25, samples: 8, intensity: 0.85, resolutionScale: 0.5 },
-  bloom: { strength: 0.12, radius: 0.45, threshold: 1.05 },
-  grade: { vignette: 0.2, grain: 0.014 },
-  // rata-rata waktu per frame (ms) di atas batas ini selama WINDOW frame berturut-turut: turunkan kualitas
-  slowMs: 26,
-  window: 90,
-};
+import { POST } from "./config";
 
 const GRADE = {
   uniforms: { tDiffuse: { value: null as THREE.Texture | null }, time: { value: 0 }, vignette: { value: POST.grade.vignette }, grain: { value: POST.grade.grain }, res: { value: new THREE.Vector2(1, 1) } },
