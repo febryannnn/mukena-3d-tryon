@@ -16,10 +16,10 @@ export const ENTER_DURATION = 900;
 
 // tombol pilihan suasana
 export const ATMOSPHERE_BUTTONS: { id: Atmosphere | "auto"; label: string; icon: string }[] = [
-  { id: "pagi", label: "Day", icon: "☀" },
-  { id: "senja", label: "Sunset", icon: "◐" },
-  { id: "malam", label: "Evening", icon: "☾" },
-  { id: "auto", label: "Auto", icon: "" },
+  { id: "pagi", label: "Siang", icon: "☀" },
+  { id: "senja", label: "Senja", icon: "◐" },
+  { id: "malam", label: "Malam", icon: "☾" },
+  { id: "auto", label: "Otomatis", icon: "" },
 ];
 
 // BUTIK (halaman Home): ruang, tekstur, stasiun kamera, manekin, perabot, lampu, bayangan, suasana, cara berjalan (lib/boutique.ts)
@@ -55,11 +55,11 @@ export const PLASTER_REPEAT = {
 
 // stasiun kamera: teks keterangan dan posisi/arah pandang
 export const STATIONS = [
-  { id: "salon", label: "The Salon", kicker: "01 — The Salon", title: "Every piece tells a story.", body: "Tap a marker to take a closer look.", view: { pos: [0.2, 1.65, 9.0], look: [0, 1.3, -1.5] } },
-  { id: "renda", label: "The Prints", kicker: "02 — The Prints", title: "Made to be seen up close.", body: "Bassamah and Chandani, flower by flower.", view: { pos: [-1.1, 1.55, 3.1], look: [-4.4, 1.2, -1.2] } },
-  { id: "polos", label: "Plain & Print", kicker: "03 — Plain & Print", title: "Quiet colour, every day.", body: "Tazzana plain beside Daniyah in navy.", view: { pos: [1.1, 1.55, 3.1], look: [4.4, 1.2, -1.2] } },
-  { id: "duduk", label: "The Lounge", kicker: "04 — The Lounge", title: "Take a seat. Take your time.", body: "Settle in beneath the crystal chandelier.", view: { pos: [-0.6, 1.7, 2.0], look: [4.6, 1.85, 6.6] } },
-  { id: "taman", label: "The Garden", kicker: "05 — The Garden", title: "A window onto the mosque.", body: "See it by day, at sunset or after dark.", view: { pos: [0, 1.6, -4.4], look: [0, 3.2, -40] } },
+  { id: "salon", label: "Salon", kicker: "01 — Salon", title: "Setiap mukena punya cerita.", body: "Ketuk penanda untuk melihat lebih dekat.", view: { pos: [0.2, 1.65, 9.0], look: [0, 1.3, -1.5] } },
+  { id: "renda", label: "Motif", kicker: "02 — Motif", title: "Dibuat untuk dilihat dari dekat.", body: "Bassamah dan Chandani, bunga demi bunga.", view: { pos: [-1.1, 1.55, 3.1], look: [-4.4, 1.2, -1.2] } },
+  { id: "polos", label: "Polos & Motif", kicker: "03 — Polos & Motif", title: "Warna tenang, setiap hari.", body: "Tazzana polos di samping Daniyah warna navy.", view: { pos: [1.1, 1.55, 3.1], look: [4.4, 1.2, -1.2] } },
+  { id: "duduk", label: "Ruang Duduk", kicker: "04 — Ruang Duduk", title: "Silakan duduk, tak perlu terburu-buru.", body: "Bersantailah di bawah lampu kristal.", view: { pos: [-0.6, 1.7, 2.0], look: [4.6, 1.85, 6.6] } },
+  { id: "taman", label: "Taman", kicker: "05 — Taman", title: "Jendela menuju masjid.", body: "Lihat di siang hari, senja, atau malam.", view: { pos: [0, 1.6, -4.4], look: [0, 3.2, -40] } },
 ] as const satisfies readonly { id: string; label: string; kicker: string; title: string; body: string; view: View }[];
 export type StationId = (typeof STATIONS)[number]["id"];
 
@@ -351,9 +351,9 @@ export type SetId = "krem" | "coklat" | "butik";
 
 // pilihan set di tombol halaman produk
 export const SETS: { id: SetId; label: string; swatch: string }[] = [
-  { id: "krem", label: "Cream studio", swatch: "linear-gradient(#f1ece4, #cfc4b4)" },
-  { id: "coklat", label: "Warm brown", swatch: "linear-gradient(#b07a50, #3b2416)" },
-  { id: "butik", label: "Boutique room", swatch: "linear-gradient(90deg, #86898a 50%, #7a4f31 50%)" },
+  { id: "krem", label: "Studio krem", swatch: "linear-gradient(#f1ece4, #cfc4b4)" },
+  { id: "coklat", label: "Cokelat hangat", swatch: "linear-gradient(#b07a50, #3b2416)" },
+  { id: "butik", label: "Ruang butik", swatch: "linear-gradient(90deg, #86898a 50%, #7a4f31 50%)" },
 ];
 
 export type SetLook = {

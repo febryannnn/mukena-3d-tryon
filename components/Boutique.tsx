@@ -15,13 +15,11 @@ import { BOUTIQUE_CAMERA, BOUTIQUE_MAX_PIXEL_RATIO, MAX_FRAME_DT, PIN_MAX_DISTAN
 
 type Engine = ReturnType<typeof createBoutique>;
 
-// sudah pernah masuk lewat pintu: kembali ke Home dari halaman lain langsung di dalam butik.
-// Muat ulang atau kunjungan baru dimulai dari luar lagi.
+
 let visited = false;
 const ENTERED_KEY = "nayyara:masuk";
 function alreadyInside() {
   if (visited) return true;
-  // menu atas memuat halaman penuh, jadi tanda di memori hilang; cek sessionStorage dan asal halaman
   try {
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
     return sessionStorage.getItem(ENTERED_KEY) === "1" && nav?.type !== "reload" && document.referrer.startsWith(location.origin);
@@ -338,7 +336,7 @@ export default function Boutique() {
           type="button"
           className="pin"
           data-show="0"
-          aria-label={`View ${findProduct(id)?.name}`}
+          aria-label={`Lihat ${findProduct(id)?.name}`}
           onClick={() => openFigure(i)}
         >
           <span aria-hidden="true">+</span>
@@ -352,7 +350,7 @@ export default function Boutique() {
         <p className="caption__body">{st.body}</p>
       </section>
 
-      <nav className="stations" aria-label="Rooms">
+      <nav className="stations" aria-label="Ruangan">
         {STATIONS.map((s, i) => (
           <button key={s.id} type="button" aria-current={s.id === station || undefined} onClick={() => go(s.id)}>
             <span className="stations__no">0{i + 1}</span>
@@ -361,8 +359,8 @@ export default function Boutique() {
         ))}
       </nav>
 
-      <div className="atmos" role="radiogroup" aria-label="Atmosphere">
-        <span className="atmos__label">Atmosphere</span>
+      <div className="atmos" role="radiogroup" aria-label="Suasana">
+        <span className="atmos__label">Suasana</span>
         {ATMOSPHERE_BUTTONS.map((a) => (
           <button key={a.id} type="button" role="radio" aria-checked={atmos === a.id} onClick={() => setAtmos(a.id)}>
             {a.icon && <span aria-hidden="true">{a.icon}</span>}
@@ -373,14 +371,14 @@ export default function Boutique() {
 
       <p className="hint">
         <span className="keys" aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
-        <span className="hint__keys">move</span>
+        <span className="hint__keys">berjalan</span>
         <span className="hint__sep" aria-hidden="true" />
-        drag to look around
+        geser untuk melihat sekeliling
       </p>
       <button
         type="button"
         className="icon-btn fullscreen"
-        aria-label="Full screen"
+        aria-label="Layar penuh"
         onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}
       >
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>
@@ -389,11 +387,11 @@ export default function Boutique() {
       {phase === "outside" && (
         <div className="porch">
           <p className="kicker">Nayyara · Simplicity Choice</p>
-          <h1 className="porch__title">Welcome home.</h1>
+          <h1 className="porch__title">Selamat datang.</h1>
           <button type="button" className="btn btn--dark" onClick={() => enterRef.current()}>
-            Enter the boutique <span aria-hidden="true">→</span>
+            Masuk ke butik <span aria-hidden="true">→</span>
           </button>
-          <p className="porch__hint">or click the front door</p>
+          <p className="porch__hint">atau klik pintu depan</p>
         </div>
       )}
       <div ref={veilRef} className="veil" aria-hidden="true" data-on="0" />
@@ -403,30 +401,30 @@ export default function Boutique() {
           {LOADER_LOGO}
         </div>
         <div className="loader__mid">
-          <h2 className="loader__title">{phase === "failed" ? "The 3D boutique can’t open on this device." : "Preparing your boutique."}</h2>
-          <p className="loader__note">{phase === "failed" ? "You can still browse the collection in photographs." : progress < 0.5 ? "Setting the light…" : "Dressing the mannequins…"}</p>
+          <h2 className="loader__title">{phase === "failed" ? "Butik 3D tidak bisa dibuka di perangkat ini." : "Menyiapkan butikmu."}</h2>
+          <p className="loader__note">{phase === "failed" ? "Kamu masih bisa melihat koleksi dalam bentuk foto." : progress < 0.5 ? "Mengatur cahaya…" : "Memakaikan mukena pada manekin…"}</p>
           {phase === "failed" ? (
-            <Link className="btn btn--dark" href="/produk">View the collection <span aria-hidden="true">→</span></Link>
+            <Link className="btn btn--dark" href="/produk">Lihat koleksi <span aria-hidden="true">→</span></Link>
           ) : (
-            <div className="loader__bar" role="progressbar" aria-label="Loading the boutique" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+            <div className="loader__bar" role="progressbar" aria-label="Memuat butik" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
               <span style={{ transform: `scaleX(${progress})` }} />
             </div>
           )}
-          {phase !== "failed" && <p className="loader__wait">You’ll be shown in automatically.</p>}
+          {phase !== "failed" && <p className="loader__wait">Kamu akan dimasukkan otomatis.</p>}
         </div>
-        <p className="loader__foot kicker">The virtual boutique · Collection № 01</p>
+        <p className="loader__foot kicker">Butik virtual · Koleksi № 01</p>
       </div>
 
-      <dialog ref={dialogRef} className="product-dialog" aria-label="Product details" onClose={() => setOpen(null)} onClick={(e) => e.target === dialogRef.current && closeDialog()}>
+      <dialog ref={dialogRef} className="product-dialog" aria-label="Detail produk" onClose={() => setOpen(null)} onClick={(e) => e.target === dialogRef.current && closeDialog()}>
         {open && (
           <div className="product-dialog__grid">
             <div className="product-dialog__stage">
-              <p className="kicker">From every side</p>
+              <p className="kicker">Dari segala sisi</p>
               <TurnViewer variant={open.product} pose={open.pose} heightCm={open.height} />
-              <p className="product-dialog__hint">← Drag to turn 360° →</p>
+              <p className="product-dialog__hint">← Geser untuk memutar 360° →</p>
             </div>
             <div className="product-dialog__info">
-              <button type="button" className="icon-btn product-dialog__close" aria-label="Close" onClick={closeDialog}>
+              <button type="button" className="icon-btn product-dialog__close" aria-label="Tutup" onClick={closeDialog}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.3" /></svg>
               </button>
               <ProductInfo id={open.product} onChange={change} shape={open.pose} onShape={changePose} height={open.height} onHeight={changeHeight} />

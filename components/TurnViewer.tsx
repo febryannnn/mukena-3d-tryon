@@ -115,8 +115,8 @@ export default function TurnViewer({ variant, pose, heightCm }: { variant: strin
   }, []);
 
   return (
-    <div className="turn" ref={ref} role="img" aria-label="Mukena in 3D. Drag to turn." data-ready={ready || undefined}>
-      {!ready && <span className="turn__loading">Loading the 3D model…</span>}
+    <div className="turn" ref={ref} role="img" aria-label="Mukena dalam 3D. Geser untuk memutar." data-ready={ready || undefined}>
+      {!ready && <span className="turn__loading">Memuat model 3D…</span>}
     </div>
   );
 }

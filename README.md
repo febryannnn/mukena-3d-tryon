@@ -142,7 +142,8 @@ docs/           CATATAN-TEKNIS.md dan gambar README
 
 - `lib/motifs.config.json`: nama motif dan warnanya sudah mengikuti produk asli; bahan, ukuran, dan harga belum ada.
   Deskripsi tiap motif (`tagline`, `details`) masih menggambarkan tampilan model 3D.
-- `lib/site.ts`: WhatsApp, email, Instagram, tautan Shopee, dan alamat **masih kosong**; halaman kontak menampilkannya apa adanya.
+- `lib/site.ts`: WhatsApp, Instagram, dan tautan Shopee sudah terisi; **email dan alamat masih kosong** dan halaman kontak menampilkannya apa adanya.
+- `lib/info.config.ts`: bahan, harga, ukuran, perawatan, dan FAQ dari halaman Shopee mukena.nayyara (dibaca 2026-12-14). Isian `source: "contoh"` belum dikonfirmasi toko (seri Daniyah, tinggi manekin bawaan).
 
 ## Tim
 
@@ -152,7 +153,7 @@ Raynald · Ibrahim · Afarrel · Christian
 
 - Model dan HDRI lingkungan: [Poly Haven](https://polyhaven.com), CC0 (daftar di `public/models/env/LICENSE.md`).
 - Tubuh wanita: [MakeHuman](http://www.makehumancommunity.org) / MPFB2, aset CC0.
-- Manekin: "Mannequin" oleh Bui Hi, [Sketchfab](https://sketchfab.com/3d-models/mannequin-151face1dce74147937d6a3b16b8217c), **CC-BY-4.0**.
+- Manekin: "Mannequin" oleh Bui Hi, [Sketchfab](https://sketchfab.com/3d-models/mannequin-151face1dce74147937d6a3b16b8217c), **CC-BY-4.0**. Model ini hanya ada di berkas desain lama `public/models/base_mukena*.glb` dan `generated-assets/`; web memakai model wanita MakeHuman (CC0). Kredit tetap dicantumkan selama berkas itu ikut dikirim.
 - Desain situs terinspirasi butik virtual [88lab.eu/boutique](https://88lab.eu/boutique/).
 
 ## Penggunaan AI

@@ -22,16 +22,16 @@ export default function ProductInfo({ id, onChange, shape, onShape, height, onHe
     <div className="info">
       <p className="kicker">{p.series}</p>
       <Heading className="info__name">{p.name}</Heading>
-      <p className="info__sub">Two-piece mukena · {p.finish.toLowerCase()} finish</p>
-      <p className="info__price">{info?.priceIdr ? formatIdr(info.priceIdr) : "Price on request"}</p>
-      {info?.priceIdr && <p className="fineprint fineprint--left">Price as listed on Shopee (14 Dec 2026). It may change.</p>}
+      <p className="info__sub">Mukena dua potong · kilap {p.finish === "Satin" ? "satin" : "katun"}</p>
+      <p className="info__price">{info?.priceIdr ? formatIdr(info.priceIdr) : "Tanya toko"}</p>
+      {info?.priceIdr && <p className="fineprint fineprint--left">Harga sesuai Shopee (14 Des 2026), bisa berubah.</p>}
       <p className="info__lede">{p.tagline}</p>
 
       <div className="info__row">
-        <span className="info__label">Colour</span>
+        <span className="info__label">Warna</span>
         <span className="info__value">{p.name}</span>
       </div>
-      <div className="swatches" role="group" aria-label={`${p.series} colours`}>
+      <div className="swatches" role="group" aria-label={`Warna ${p.series}`}>
         {colours.map((x) => (
           <button key={x.id} type="button" className="swatch" title={x.name} aria-label={x.name} aria-pressed={x.id === p.id} onClick={() => onChange(x.id)}>
             <span style={{ background: x.swatch }} />
@@ -45,7 +45,7 @@ export default function ProductInfo({ id, onChange, shape, onShape, height, onHe
             <span className="info__label">Pose</span>
             <span className="info__value">{SHAPES.find((x) => x.id === shape)?.label}</span>
           </div>
-          <div className="poses" role="group" aria-label="Poses">
+          <div className="poses" role="group" aria-label="Pose">
             {SHAPES.map((x) => (
               <button key={x.id} type="button" className="chip" aria-pressed={x.id === shape} onClick={() => onShape(x.id)}>
                 {x.label}
@@ -58,10 +58,10 @@ export default function ProductInfo({ id, onChange, shape, onShape, height, onHe
       {onHeight && height !== undefined && (
         <>
           <div className="info__row">
-            <span className="info__label">Mannequin height</span>
+            <span className="info__label">Tinggi manekin</span>
             <span className="info__value">{height} cm</span>
           </div>
-          <div className="poses" role="group" aria-label="Mannequin height">
+          <div className="poses" role="group" aria-label="Tinggi manekin">
             {HEIGHT_OPTIONS.map((h) => (
               <button key={h} type="button" className="chip" aria-pressed={h === height} onClick={() => onHeight(h)}>
                 {h} cm
@@ -69,23 +69,23 @@ export default function ProductInfo({ id, onChange, shape, onShape, height, onHe
             ))}
           </div>
           <p className="fineprint fineprint--left" role="status">
-            {fit === "fits" && info?.fitTB && `Within the fit listed for this series (${info.fitTB[0]}–${info.fitTB[1]} cm).`}
-            {fit === "outside" && info?.fitTB && `Outside the fit listed for this series (${info.fitTB[0]}–${info.fitTB[1]} cm). It may fit differently.`}
-            {fit === "unknown" && "No height range is listed for this series yet."}
+            {fit === "fits" && info?.fitTB && `Sesuai rentang tinggi badan seri ini (${info.fitTB[0]}–${info.fitTB[1]} cm).`}
+            {fit === "outside" && info?.fitTB && `Di luar rentang seri ini (${info.fitTB[0]}–${info.fitTB[1]} cm), kemungkinan kurang pas.`}
+            {fit === "unknown" && "Rentang tinggi badan seri ini belum tersedia."}
           </p>
         </>
       )}
 
       <button type="button" className="btn btn--dark btn--block info__cta" aria-pressed={chosen} onClick={() => (chosen ? setOpen(true) : toggle(p.id))}>
-        {chosen ? "In your selection · view" : "Add to selection"}
+        {chosen ? "Ada di pilihanmu · lihat" : "Tambah ke pilihan"}
         <span aria-hidden="true">{chosen ? "✓" : "+"}</span>
       </button>
-      <p className="fineprint">Your selection is sent as an enquiry, not an order.</p>
+      <p className="fineprint">Pilihanmu dikirim sebagai pertanyaan, bukan pesanan.</p>
 
       <details className="acc" open>
-        <summary>Details</summary>
+        <summary>Detail</summary>
         <ul>
-          <li>Knee-length telekung and full-length skirt</li>
+          <li>Telekung selutut dan rok panjang</li>
           {p.details.map((d) => (
             <li key={d}>{d}</li>
           ))}
@@ -93,22 +93,22 @@ export default function ProductInfo({ id, onChange, shape, onShape, height, onHe
       </details>
       {info && (
         <details className="acc">
-          <summary>Size &amp; fit</summary>
+          <summary>Ukuran &amp; kecocokan</summary>
           <ul>
             <li>{info.model}{info.fabric ? ` · ${info.fabric}` : ""}</li>
             {info.measurements?.map((m) => (
               <li key={m}>{m}</li>
             ))}
-            {info.fitBB && <li>Body weight about {info.fitBB[0]}–{info.fitBB[1]} kg</li>}
-            {info.fitTB && <li>Height about {info.fitTB[0]}–{info.fitTB[1]} cm</li>}
+            {info.fitBB && <li>Berat badan sekitar {info.fitBB[0]}–{info.fitBB[1]} kg</li>}
+            {info.fitTB && <li>Tinggi badan sekitar {info.fitTB[0]}–{info.fitTB[1]} cm</li>}
             {info.note && <li>{info.note}</li>}
-            <li className="acc__source">{sample ? "Sample data, not yet confirmed by the shop." : "From the shop’s Shopee listing."}</li>
+            <li className="acc__source">{sample ? "Data contoh, belum dikonfirmasi toko." : "Dari keterangan produk di Shopee."}</li>
           </ul>
         </details>
       )}
       {info && (
         <details className="acc">
-          <summary>Material &amp; care</summary>
+          <summary>Bahan &amp; perawatan</summary>
           <ul>
             <li>{SHOP.qualities.join(" · ")}</li>
             {info.features.map((x) => (
@@ -122,16 +122,17 @@ export default function ProductInfo({ id, onChange, shape, onShape, height, onHe
         </details>
       )}
       <details className="acc">
-        <summary>How to order</summary>
+        <summary>Cara memesan</summary>
         <ol>
-          <li>Add the pieces you like to your selection.</li>
-          <li>Send it from the Contact page and we’ll check stock and size.</li>
-          <li>Pay and ship through mukena.nayyara on Shopee.</li>
+          <li>Tambahkan mukena yang kamu suka ke pilihan.</li>
+          <li>Kirim dari halaman Kontak, lalu kami cek stok dan ukurannya.</li>
+          <li>Bayar dan kirim lewat mukena.nayyara di Shopee.</li>
+          <li>Masih ragu? Lihat <Link href="/kontak#faq">pertanyaan umum</Link>.</li>
         </ol>
       </details>
       {pageLink && (
         <Link className="link-arrow" href={`/produk/${p.id}`}>
-          View product page <span aria-hidden="true">↗</span>
+          Lihat halaman produk <span aria-hidden="true">↗</span>
         </Link>
       )}
     </div>

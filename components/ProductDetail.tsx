@@ -26,17 +26,17 @@ export default function ProductDetail({ id }: { id: string }) {
     <div className="pdp">
       <div className="pdp__stage">
         <MukenaScene variant={current} pose={pose} setId={setId} perabot={perabot} heightCm={height} />
-        <div className="pdp__tools" role="group" aria-label="Backdrop">
+        <div className="pdp__tools" role="group" aria-label="Latar">
           {SETS.map((s) => (
             <button key={s.id} type="button" className="chip" aria-pressed={setId === s.id} onClick={() => setSetId(s.id)}>
               <i aria-hidden style={{ background: s.swatch }} />
               {s.label}
             </button>
           ))}
-          <button type="button" className="chip" aria-pressed={perabot} onClick={() => setPerabot((v) => !v)}>Props</button>
+          <button type="button" className="chip" aria-pressed={perabot} onClick={() => setPerabot((v) => !v)}>Perabot</button>
         </div>
         <p className="pdp__crumb kicker">
-          <Link href="/produk">Collection</Link> / {product.series}
+          <Link href="/produk">Koleksi</Link> / {product.series}
         </p>
       </div>
       <aside className="pdp__panel">

@@ -174,7 +174,7 @@ export default function MukenaScene({ variant, pose, setId, perabot, heightCm }:
       <div aria-hidden className="viewer__vignette" />
       {status !== "ready" && (
         <p role="status" className="viewer__status">
-          {status === "failed" ? "The 3D view can’t load on this device." : `Loading the 3D model ${progress > 0 ? Math.round(progress * 100) + "%" : "…"}`}
+          {status === "failed" ? "Tampilan 3D tidak bisa dimuat di perangkat ini." : `Memuat model 3D ${progress > 0 ? Math.round(progress * 100) + "%" : "…"}`}
         </p>
       )}
     </>

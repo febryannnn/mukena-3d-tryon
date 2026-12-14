@@ -39,7 +39,7 @@ const toProduct = (m: Motif, c: Colour): Product => ({
 
 export const PRODUCTS: Product[] = MOTIFS.flatMap((m) => m.colours.map((c) => toProduct(m, c)));
 
-export const SERIES = ["All", ...MOTIFS.map((m) => m.label)] as const;
+export const SERIES = ["Semua", ...MOTIFS.map((m) => m.label)] as const;
 
 export const findProduct = (id: string) => PRODUCTS.find((p) => p.id === id);
 
