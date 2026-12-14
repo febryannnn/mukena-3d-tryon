@@ -3,23 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { heightScale } from "@/lib/info.config";
 import { loadMukena, type Mukena } from "@/lib/mukena";
 import { buildSet, createStudioEnvironment, lookOf, type SetId } from "@/lib/stage";
 import { PRODUCT_CAMERA, PRODUCT_CONTROLS, PRODUCT_INITIAL_BACKGROUND, PRODUCT_MAX_PIXEL_RATIO, PRODUCT_KEY_LIGHT_POSITION, PRODUCT_FILL_LIGHT_POSITION, PRODUCT_RIM_LIGHT_POSITION, PRODUCT_KEY_SHADOW, PRODUCT_POOL_LIGHT } from "@/lib/config";
 
 // penampil 3D halaman produk: model di panggung photoshoot (lib/stage.ts), bisa diputar dan di-zoom
-export default function MukenaScene({ variant, pose, setId, perabot }: { variant: string; pose: string; setId: SetId; perabot: boolean }) {
+export default function MukenaScene({ variant, pose, setId, perabot, heightCm }: { variant: string; pose: string; setId: SetId; perabot: boolean; heightCm: number }) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const stateRef = useRef({ variant, pose, setId, perabot });
+  const stateRef = useRef({ variant, pose, setId, perabot, heightCm });
   const applyRef = useRef<(() => void) | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [progress, setProgress] = useState(0);
 
   // pilihan kain/set/perabot berubah: terapkan ke scene yang sudah ada
   useEffect(() => {
-    stateRef.current = { variant, pose, setId, perabot };
+    stateRef.current = { variant, pose, setId, perabot, heightCm };
     applyRef.current?.();
-  }, [variant, pose, setId, perabot]);
+  }, [variant, pose, setId, perabot, heightCm]);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -83,7 +84,7 @@ export default function MukenaScene({ variant, pose, setId, perabot }: { variant
     let mukena: Mukena | null = null;
     let disposed = false;
     const apply = () => {
-      const { variant: v, pose: ps, setId: id, perabot: pb } = stateRef.current;
+      const { variant: v, pose: ps, setId: id, perabot: pb, heightCm: cm } = stateRef.current;
       if (stageId !== id) {
         if (stage) {
           scene.remove(stage.group);
@@ -109,6 +110,7 @@ export default function MukenaScene({ variant, pose, setId, perabot }: { variant
         mount.parentElement?.style.setProperty("--vignette", String(look.vignette));
       }
       if (stage) stage.props.visible = pb;
+      mukena?.group.scale.setScalar(heightScale(cm)); // tinggi manekin; kaki tetap di lantai
       void mukena?.setVariant(v, ps).catch((err) => console.warn("[penampil] kain gagal dimuat", err));
     };
     applyRef.current = apply;

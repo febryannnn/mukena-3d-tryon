@@ -30,6 +30,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .kicker { font: 500 10.5px/1.4 var(--sans); letter-spacing: 0.24em; text-transform: uppercase; color: var(--muted); }
 .muted { color: var(--muted); }
 .fineprint { font-size: 11px; color: var(--muted); text-align: center; margin-top: 10px; }
+.fineprint--left { text-align: left; margin-top: 6px; }
+.acc__source { list-style: none; margin-left: -18px; font-size: 11px; color: var(--muted); }
 .skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--ink); color: var(--paper); padding: 8px 14px; }
 .skip:focus { left: 8px; }
 
