@@ -1,20 +1,12 @@
 import * as THREE from "three";
 import { mergeStatic } from "./merge";
+import { MOSQUE_MATERIALS, MOSQUE_NIGHT, MOSQUE_DOME_PROFILE } from "./config";
 
 // masjid di ujung taman butik dari bentuk dasar Three.js: serambi berlengkung runcing, gerbang utama,
 // kubah bawang di atas tambur, kubah samping, dan dua menara; satuan meter, muka masjid menghadap +z
 
-// warna bahan: [warna, roughness, metalness, cahaya siang]
-const MOSQUE_MATERIALS = {
-  wall: ["#f4ecdc", 0.8, 0, 0.1],
-  shade: ["#e2d3b8", 0.85, 0, 0.08],
-  dome: ["#4f9a8c", 0.32, 0.25, 0.08],
-  gold: ["#d9ac55", 0.28, 0.85, 0.15],
-  dark: ["#5b4838", 0.9, 0, 0],
-} as const;
-
-// malam hari: warna pintu/jendela menyala dan tambahan cahaya tiap bahan saat night = 1
-const MOSQUE_NIGHT = { windowColor: "#ffc777", windowGlow: 1.6, wall: 0.25, gold: 0.6, dome: 0.35 };
+// profil kubah bawang (jari-jari 1) sebagai titik Vector2 untuk LatheGeometry
+const DOME = MOSQUE_DOME_PROFILE.map(([x, y]) => new THREE.Vector2(x, y));
 
 // garis lengkung runcing (dipakai juga untuk jendela butik): tengah cx, lebar w, kaki tegak setinggi spring, puncak di apex
 export function archPath<T extends THREE.Path>(p: T, cx: number, w: number, spring: number, apex: number, base = 0): T {
@@ -27,22 +19,6 @@ export function archPath<T extends THREE.Path>(p: T, cx: number, w: number, spri
   p.lineTo(cx - h, base);
   return p;
 }
-
-// profil kubah bawang, jari-jari 1
-const DOME = (
-  [
-    [0.94, 0],
-    [1.04, 0.18],
-    [1.07, 0.36],
-    [1.0, 0.6],
-    [0.84, 0.84],
-    [0.6, 1.04],
-    [0.34, 1.19],
-    [0.14, 1.31],
-    [0.05, 1.42],
-    [0, 1.5],
-  ] as const
-).map(([x, y]) => new THREE.Vector2(x, y));
 
 export function buildMosque() {
   const group = new THREE.Group();
